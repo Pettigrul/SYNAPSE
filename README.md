@@ -53,9 +53,10 @@ suportado como runtime adicional. O nível de validação difere por runtime —
 tráfego capturado (Caido, somente leitura), encadeia passos de leitura autorizados, investiga hipóteses contra
 alvos em escopo (sob gate), registra evidências com proveniência e mantém o estado do engagement entre sessões.
 
-**A tese é autonomia supervisionada:** o agente lê, analisa, planeja e encadeia passos autorizados sozinho, mas
-toda ação que muda estado ou sai para o exterior para em um gate explícito. O operador autoriza o escopo, aprova
-operações ativas e é dono do veredito; o agente elimina o trabalho braçal.
+**A tese é autonomia supervisionada:** o agente lê, analisa, planeja e encadeia o trabalho autorizado sozinho,
+mas as ações de maior impacto param em um gate explícito — em Copilot, toda operação ativa; em Autopilot, as
+**destrutivas** (DoS/RCE/escrita). O operador autoriza o escopo, define o que corre sozinho e é dono do veredito;
+o agente elimina o trabalho braçal.
 
 | | Scanner | SYNAPSE |
 |---|---|---|
@@ -77,7 +78,7 @@ ferramentas internas e persiste o resultado — você não precisa decorar a CLI
 | "Use o engagement acme." | seleciona o engagement ativo da sessão |
 | "Associe o projeto X do Caido." | `/associar-caido` (binding no manifesto do engagement) |
 | "Inicie o pentest." / "Retome de onde paramos." | `/iniciar-pentest` → bootstrap + dispatcher + flows |
-| "Coloque em Autopilot." | `/modo autopilot` (supervisionado: encadeia Class R, para no gate) |
+| "Coloque em Autopilot." | `/modo autopilot` (encadeia ativo não-destrutivo em escopo; gate por ação só p/ DoS/RCE/escrita) |
 | "Analise as requisições capturadas no Caido." | leitura somente-leitura do HTTP History + Copilot determinístico |
 | "Investigue este endpoint." | `/investigar` → Investigation Record fundamentado |
 | "Quais hipóteses ainda faltam validar?" | lê o estado do engagement (`toDoList.md`, `ccLeads.md`) |
@@ -252,9 +253,9 @@ flowchart LR
 ```
 
 - **Copilot (padrão).** O operador conduz; o agente executa os passos permitidos (Classe R) quando pedido: ler, analisar, persistir, apresentar — e segue para as próximas etapas sem confirmar o óbvio.
-- **Autopilot (supervisionado).** Dado um objetivo delimitado, o agente **encadeia** os passos Class R autorizados da lista de tarefas, usando cada resultado no seguinte, **sem pedir "devo continuar?"** entre etapas de rotina, e **para em todo Approval Gate** (qualquer operação Classe A). Contrato em `references/autopilot-loop.md`.
-- **Modos não concedem capacidade.** A permissão vem sempre de Bridge + Scope Guard + Approval Gate. O Autopilot nunca executa operação ativa sem aprovação explícita; para em objetivo concluído, orçamento esgotado, capacidade ausente (→ NOT RUN), bloqueio ou lista vazia. Trocar de engagement devolve o modo a Copilot.
-- **Honestidade:** o ciclo ponta-a-ponta contra **alvo real** ainda é NOT RUN (exercitado só em lab sintético); isso não reduz o encadeamento Class R já permitido.
+- **Autopilot (supervisionado).** Dado um objetivo delimitado, o agente **encadeia** o trabalho autorizado da lista de tarefas — Class R **e** atividade ativa **não-destrutiva** em escopo (leitura, enumeração, probes/reads, exfiltração por leitura, SSRF/IDOR de leitura, auth sem lockout) — usando cada resultado no seguinte, narrando e registrando cada op, **sem pedir "devo continuar?"** entre etapas de rotina. O **Approval Gate por ação** dispara **apenas** para as operações **destrutivas**: **DoS, RCE e escrita** (alteram estado do alvo), inclusive auth em volume que arrisca lockout. Contrato em `references/autopilot-loop.md` e `policies/authorization-gate.md`.
+- **Modos não concedem capacidade.** A permissão vem sempre de Scope Guard + Capability Bridge + Execution Context — o modo é só um sinal de comportamento (quando o agente para para pedir aprovação), nunca enforcement. Fora de escopo é recusado em qualquer modo; DoS/RCE/escrita nunca rodam sem aprovação explícita. O loop para em objetivo concluído, orçamento esgotado, capacidade ausente (→ NOT RUN), aprovação destrutiva pendente, bloqueio ou lista vazia. Trocar de engagement devolve o modo a Copilot.
+- **Honestidade:** deixar atividade ativa não-destrutiva (exfil por leitura, SSRF/IDOR de leitura) rodar sem aprovação por ação é uma **decisão informada do operador** para engagements autorizados, não um padrão. O ciclo ponta-a-ponta contra **alvo real** ainda é NOT RUN (só lab sintético).
 
 ## Skills e Comandos
 

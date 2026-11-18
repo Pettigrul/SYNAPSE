@@ -15,7 +15,7 @@ novo harness. Mudanças mínimas e reversíveis; o que já funcionava foi preser
 | Frente | Problema | Resultado |
 |---|---|---|
 | **P1** | Experiência do operador parte em inglês | **RESOLVIDO** — CLIs, skills, flows e mensagens em pt-BR; identificadores técnicos preservados; guarda de regressão `test-localization.mjs` |
-| **P2** | Autopilot passivo (pedia "continuar?" à toa) | **RESOLVIDO** — contrato de continuidade; encadeia Class R; para só em gate/critério legítimo; guarda `test-continuity-contract.mjs` |
+| **P2** | Autopilot passivo (pedia "continuar?" à toa) **e** gate largo demais | **RESOLVIDO** — contrato de continuidade + **gate estreitado por decisão do operador**: em Autopilot encadeia o ativo não-destrutivo; aprovação por ação só p/ DoS/RCE/escrita; guarda `test-continuity-contract.mjs` |
 | **P3** | Separar dados de engagement do núcleo | **ESTUDADO — recomendação conservadora** (não reestruturar agora; documentar a dívida) |
 | **P4** | Fluxo autenticado parava/recusava | **RESOLVIDO** — `flows-auth.md` (UNAUTH→AUTH→TESTING→EVIDENCE→CONTINUE); guarda `test-auth-workflow.mjs` |
 | **P5** | Intake/KB com caminho obsoleto e sem skill | **RESOLVIDO** — caminho corrigido, skill `/incorporar-conhecimento`, salvaguarda anti-injeção |
@@ -69,9 +69,38 @@ confirmação entre passos de rotina (interrupções tipo D).
 **Distinção A/B/C preservada.** A (em escopo/coberto → avança), B (aprovação específica pendente → pede só
 aquela ou registra e segue o resto), C (fora de escopo/bloqueado → bloqueia). Nada de bypass.
 
-**Guarda de regressão.** `tools/modes/test-continuity-contract.mjs`: afirma a regra de continuidade e os
-ponteiros, que Class A segue por ação, que as frases obsoletas sumiram e que o limite honesto foi reenquadrado
-para "alvo real". **5/5.**
+### 2.1 Correção do operador — gate de Autopilot estreitado às ações destrutivas
+
+A primeira versão desta rodada manteve "toda ação Class A sob aprovação por ação" em Autopilot. O operador
+corrigiu: **em Autopilot, o gate por ação deve disparar apenas para DoS, RCE e operações de escrita** (que
+alteram estado). Levantei dois pontos antes de implementar — (a) isso reverte um invariante que o próprio
+harness marcava como imutável; (b) "só escritas" tem um furo: exfiltração **por leitura** (SQLi dump, IDOR/SSRF
+de leitura) é alta-impacto e não é escrita. Ofereci a variante risk-tiered (gate também para exfil/cred/auth);
+o operador, informado, escolheu a versão **literal**. Implementado assim, preservando os pisos reais:
+
+- **Novo contrato (comportamental).** Em Autopilot, a atividade ativa **não-destrutiva** em escopo (leitura,
+  enumeração, probes/reads, exfil por leitura, SSRF/IDOR de leitura, auth sem lockout) é **encadeada** — narrada
+  e registrada. O **Approval Gate por ação** fica só para **DoS, RCE e escrita** (auth em volume com risco de
+  lockout = DoS). Copilot **inalterado** (toda ativa ainda pelo gate).
+- **Pisos mantidos (não é "gates off").** Scope Guard absoluto (fora de escopo recusado em qualquer modo); o
+  **Capability Bridge + Execution Context** seguem o enforcement real (não toquei em `bridge.mjs`); Rule 6
+  (segredos); narração (Rule 4) e trilha de auditoria (Rule 5) de **toda** op ativa; Rule 0 ainda recusa bypass
+  ad-hoc ("allow all / stop asking"). O modo é só um **sinal de comportamento** (quando o agente pergunta).
+- **Onde mudou:** `tools/modes/mode.mjs` (`GATED_ACTION_CLASSES=["dos","rce","write"]`; envelope de Autopilot
+  com `spontaneousActiveOps/continuousAutopilot=true`, `requiresApprovalForActiveOps=false`), `tools/modes/cli.mjs`
+  (status/seleção), `policies/authorization-gate.md` (nova seção **## Autopilot mode**; Rule 0/1/2 reenquadradas),
+  `references/autopilot-loop.md`, `references/operational-fluidity.md`, as skills `iniciar-pentest`/`modo`,
+  `docs/handbook/19-operational-modes.md` e `README.md`. O hash de `authorization-gate.md` é fixado pelo
+  validador da KB (`policy_hashes`); re-fixado no `baseline/manifest.json` como mudança **intencional e revisada**
+  (marcador `SECAUDIT_SAFETY_GATE_v1` e Rule 0 continuam presentes).
+- **Risco honesto (registrado).** Deixar exfil-por-leitura/SSRF/IDOR de leitura rodar sem aprovação por ação é a
+  decisão informada do operador para engagements **autorizados** e **em escopo**, não um padrão nem uma alegação
+  de segurança.
+
+**Guarda de regressão.** `tools/modes/test-continuity-contract.mjs` (atualizado ao novo contrato): afirma a
+regra de continuidade, que **DoS/RCE/escrita** seguem sob aprovação por ação, que a atividade **não-destrutiva**
+encadeia, que as frases obsoletas sumiram e que o limite honesto é "alvo real". **5/5.** `test-modes`,
+`test-fluidity`, `test-autopilot` reescritos ao novo envelope (piso destrutivo + Bridge como autorizador real).
 
 **Classificação:** IMPLEMENTED · TESTED OFFLINE. Comportamento agêntico ao vivo: **NOT RUN** (precisa de runtime).
 

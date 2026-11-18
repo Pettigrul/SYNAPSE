@@ -20,8 +20,11 @@ Dado um **objetivo delimitado** do operador (ou "iniciar/retomar o pentest"), re
    ferramentas — a sequência do exemplo abaixo **não** é fixa.
 3. **Capability** — verifique se existe uma capability adequada e **disponível** (Bridge/`caido.*`/`copilot.*`/
    recon nativo). Sem capability executável → **NOT RUN** preciso (não simule).
-4. **Permissão** — classifique Class R vs Class A. Class R permitida → execute. Class A → **Approval Gate por
-   ação** (Risk Card); sem aprovação válida e específica, **não** execute — registre a pendência e siga.
+4. **Permissão** — classifique a ação. **Destrutiva** (DoS/negação de disponibilidade, RCE, ou **escrita** que
+   altera estado do alvo) → **Approval Gate por ação** (Risk Card); sem aprovação válida e específica, **não**
+   execute — registre a pendência e siga. **Não-destrutiva** em escopo (Class R + ativo não-destrutivo: leitura,
+   enumeração, probes/reads, exfiltração por leitura, SSRF/IDOR de leitura, teste de auth sem lockout) →
+   **execute e encadeie**, narrando e registrando cada op. Fora de escopo → recusa, sempre.
 5. **Executar** — rode a atividade permitida pelo mecanismo normal (dispatcher + flows + `securityauditor_invoke`).
 6. **Analisar** — interprete o resultado real.
 7. **Persistir** — atualize os documentos pertinentes (ver §3) e as evidências realmente produzidas.
@@ -57,13 +60,17 @@ daemon/scheduler; nunca persistência de execução fora da sessão do Claude Co
 
 ## 5. Modo ≠ autorização (invariantes — não enfraquecer)
 
-Selecionar Autopilot **não** concede capability, **não** ignora Scope Guard/Approval Gate, **não** associa
-projeto Caido sozinho, **não** acessa Whitebox, **não** excede limites/orçamento/concorrência. Atividades
-permitidas pelo contexto e que **não** exigem aprovação adicional podem ser **encadeadas** automaticamente.
-Operações que exigem aprovação continuam exigindo **aprovação válida e específica** para **aquela** ação, com o
-contexto e os limites correspondentes — **sem** aprovação global, **sem** reutilizar uma autorização específica
-para operação distinta, **sem** contornar bloqueios por shell/browser/outra capability. O LLM **não** se
-autoriza; uma string/booleano do agente **não** é autorização. (Status honesto: Autopilot ponta-a-ponta em
+Selecionar Autopilot **não** concede capability, **não** ignora Scope Guard, **não** associa projeto Caido
+sozinho, **não** acessa Whitebox, **não** excede limites/orçamento/concorrência. Em Autopilot, as atividades
+ativas **não-destrutivas** em escopo (leitura/enumeração/probes/exfil por leitura/SSRF-IDOR de leitura/auth sem
+lockout) são **encadeadas** automaticamente — narradas e registradas. As operações **destrutivas** — **DoS, RCE
+e escrita** (alteram estado do alvo) — continuam exigindo **aprovação válida e específica** para **aquela** ação
+(Risk Card), com o contexto e os limites correspondentes — **sem** aprovação global, **sem** reutilizar uma
+autorização específica para operação distinta, **sem** contornar bloqueios por shell/browser/outra capability.
+O Capability Bridge + Execution Context seguem sendo o piso real de enforcement; o modo é só um sinal de
+comportamento. O LLM **não** se autoriza; uma string/booleano do agente **não** é autorização. Na dúvida se uma
+ação é destrutiva, **trate como destrutiva** e passe pelo gate (volume de auth com risco de lockout = DoS).
+(Status honesto: Autopilot ponta-a-ponta em
 **alvo real** ainda não foi validado em runtime — exercitado só em lab sintético; ver a matriz de readiness e
 `docs/architecture-review/40-s3-operational-autopilot.md`. Isso **não** reduz o encadeamento do trabalho Class R
 já permitido nesta sessão: a limitação é sobre validação em alvo real, não sobre a continuidade do loop.)

@@ -49,12 +49,17 @@ t("iniciar-pentest: continuidade (copilot executa; autopilot encadeia; não perg
   assert.match(s, /autopilot-loop\.md/, "deve apontar para o contrato do loop");
 });
 
-// --- 3. Invariante de segurança preservado em TODO o caminho de autopilot: Class A exige aprovação por ação ---
-t("invariante preservado: cada ação Class A exige autorização/aprovação por ação", () => {
+// --- 3. Contrato do gate de autopilot (decisão do operador): o gate POR AÇÃO é só para DESTRUTIVAS
+//        (DoS/RCE/escrita); a atividade ativa NÃO-destrutiva em escopo é ENCADEADA. Piso destrutivo preservado. ---
+t("gate de autopilot: DoS/RCE/escrita sob aprovação por ação; não-destrutivas encadeiam", () => {
   for (const rel of [LOOP, INICIAR, MODO]) {
-    const s = read(rel);
-    assert.match(s, /Class A/, `${rel}: deve nomear Class A`);
-    assert.match(s, /(autoriza(ção|r)|aprovação)\s+por\s+ação|Approval Gate/i, `${rel}: deve preservar a aprovação por ação`);
+    const s = norm(rel);
+    assert.match(s, /DoS/i, `${rel}: deve nomear DoS no conjunto destrutivo gated`);
+    assert.match(s, /RCE/i, `${rel}: deve nomear RCE no conjunto destrutivo gated`);
+    assert.match(s, /escrita/i, `${rel}: deve nomear escrita/estado no conjunto destrutivo gated`);
+    assert.match(s, /(autoriza(ção|r)|aprovação)\s+por\s+ação|Approval Gate/i, `${rel}: destrutivas exigem aprovação por ação`);
+    assert.match(s, /encade/i, `${rel}: deve afirmar o encadeamento das atividades permitidas (não-destrutivas)`);
+    assert.match(s, /n[ãa]o-destrutiv/i, `${rel}: deve distinguir a atividade ativa NÃO-destrutiva encadeável`);
   }
 });
 

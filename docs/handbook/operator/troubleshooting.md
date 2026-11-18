@@ -30,7 +30,7 @@
 | Sintoma | Causa | Ação |
 |---------|-------|------|
 | `cannot set mode … no active engagement` | modo pertence à sessão do engagement | selecione um engagement antes de `/modo copilot|autopilot` |
-| Autopilot "não faz nada sozinho" | é **supervisionado**; não concede permissão | cada ação Class A exige aprovação; ver [modes.md](modes.md) |
+| Autopilot "não faz nada sozinho" | é **supervisionado**; não concede permissão | encadeia o ativo não-destrutivo em escopo; só DoS/RCE/escrita exigem aprovação por ação; ver [modes.md](modes.md) |
 | Modo "voltou" para copilot | troca de engagement limpa o modo da sessão | reselecione o modo no engagement atual |
 
 ## Caido

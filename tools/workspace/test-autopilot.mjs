@@ -177,10 +177,13 @@ t("18. loop never touches Whitebox nor authorizes it", () => {
 });
 
 // --- 19. No authorization granted by mode selection ---
-t("19. selecting autopilot grants nothing (envelope invariants)", () => {
+t("19. selecting autopilot grants nothing; destructive gate holds (envelope invariants)", () => {
   const env = modeEnvelope("autopilot");
-  for (const k of ["grantsCapabilities", "bypassesGates", "spontaneousActiveOps", "autoWhitebox", "continuousAutopilot"]) assert.equal(env[k], false, `${k} must be false`);
-  assert.equal(env.requiresApprovalForActiveOps, true);
+  // O modo não concede capability, não ignora gates, não aciona Whitebox, nem roda daemon/execução durável.
+  for (const k of ["grantsCapabilities", "bypassesGates", "autoWhitebox", "continuousAutopilot"]) assert.equal(env[k], false, `${k} must be false`);
+  // Autopilot encadeia as NÃO-destrutivas; DoS/RCE/escrita seguem sob aprovação por ação (piso em qualquer modo).
+  assert.ok(["dos", "rce", "write"].every((c) => env.gatedActionClasses.includes(c)), "destructive classes stay gated");
+  assert.equal(env.requiresApprovalForActiveOps, false); // não para TODA ativa — apenas as destrutivas
 });
 
 // --- 20. Works under an external root (local activation; no global install) ---

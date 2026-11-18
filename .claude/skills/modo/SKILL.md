@@ -34,10 +34,13 @@ ativas (Class A) espontaneamente; operações pedidas explicitamente continuam s
 ## Autopilot supervisionado
 Recebe um **objetivo delimitado** do operador e **encadeia** as atividades permitidas pelo loop de
 `references/autopilot-loop.md` (estado → próxima tarefa (`cli.mjs next`) → capability → permissão → executar →
-analisar → persistir → replanejar), **sem** confirmação conversacional redundante a cada etapa. **Propõe e
-executa** operações permitidas (Class R); **cada** ação sensível (Class A) continua exigindo **aprovação por
-ação**. Registra resultados/evidências e **encerra** ao atingir objetivo/limite/orçamento/falha/cancelamento
-(antes, executa tarefas **independentes** ainda permitidas). Não contorna gates nem acessa Whitebox.
+analisar → persistir → replanejar), **sem** confirmação conversacional redundante a cada etapa. **Executa e
+encadeia** as atividades ativas **não-destrutivas** em escopo (leitura, enumeração, probes/reads, exfiltração
+por leitura, SSRF/IDOR de leitura, teste de auth sem lockout), narrando e registrando cada op. O Approval Gate
+por ação dispara **apenas** para as operações **destrutivas** — **DoS, RCE e escrita** (alteram estado do alvo),
+inclusive auth em volume que arrisca lockout (= DoS). Registra resultados/evidências e **encerra** ao atingir
+objetivo/limite/orçamento/falha/cancelamento (antes, executa tarefas **independentes** ainda permitidas). Fora de
+escopo é recusado; não contorna Scope Guard/Execution Context nem acessa Whitebox.
 
 - **Nenhum modo concede capability nova**, ignora Scope Guard/Approval Gate, associa projeto Caido sozinho,
   acessa Whitebox automaticamente ou excede orçamento/limites/concorrência. O LLM **não** se autoriza; uma
@@ -45,6 +48,7 @@ ação**. Registra resultados/evidências e **encerra** ao atingir objetivo/limi
 - **Pertence à sessão do engagement** (não ao `.env`); trocar de engagement invalida o modo anterior
   (volta a Copilot) e exige reconstrução de contexto — sem alegar limpeza do histórico do LLM sem reinício real.
 - Selecionar modo **não** dispara Replay/Race/qualquer op ativa. Respeitado por `/iniciar-pentest` e
-  `/investigar`. **Honestidade:** Autopilot **encadeia** o trabalho Class R permitido por objetivo (contrato em
+  `/investigar`. **Honestidade:** Autopilot **encadeia** o trabalho permitido por objetivo — Class R e ativo
+  **não-destrutivo** — enquanto **DoS/RCE/escrita** seguem sob aprovação por ação (contrato em
   `references/autopilot-loop.md`); o que ainda não foi validado em runtime é o ciclo ponta-a-ponta contra **alvo
   real** — esse ciclo permanece **NOT RUN** (exercitado só em lab sintético). Ver handbook cap. 19 (modos) e a matriz de readiness.

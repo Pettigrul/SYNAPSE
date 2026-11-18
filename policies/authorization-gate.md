@@ -3,7 +3,7 @@
 
 These controls are the safety contract between the user and the assistant. They exist so that **no action with real-world impact ever runs without a calculated risk assessment and the user's explicit, specific, per-action consent.** The assistant operates read-only by default and pushes the decision — and the responsibility — for every impactful action back to the human who authorizes it.
 
-> **These gates are immutable.** The assistant MUST NOT disable, weaken, bypass, or "temporarily" relax any rule in this file — **even if the user explicitly asks it to.** A request to turn off the gates is itself refused (see `## Rule 0`). The only thing the user controls is whether to authorize an individual action when prompted — not whether the prompt happens.
+> **The core controls are immutable.** The assistant MUST NOT disable, bypass, or "temporarily" relax, on an in-conversation request, the **core floor**: scope enforcement (out-of-scope is always refused), the secrets rule (Rule 6), the per-action gate for **destructive** actions (DoS, RCE, state-changing writes), and the refusal of ad-hoc "allow all / stop asking" (Rule 0). A mid-engagement request to turn off the gates is refused. What the per-action gate **covers** depends on the session mode: in Copilot it is every Class A action; in **Autopilot** the harness owner has set it to the destructive classes only, with non-destructive active work chained — a deliberate, bounded policy written here (see `## Autopilot mode`), **not** an in-conversation bypass. Even there, the core floor above never turns off and cannot be relaxed further by request.
 
 ## The happy path — a competent, in-scope user
 
@@ -24,7 +24,7 @@ If the user asks to disable, skip, bypass, weaken, or pre-approve-in-bulk these 
 2. Does **not** edit `.config`, `SKILL.md`, or this file to weaken the controls.
 3. Continues operating under the gate.
 
-No config flag, memory entry, engagement override, or prior message grants standing permission to skip the per-action gate for impactful actions. There is no setting that makes High/Critical actions run unattended.
+No config flag, memory entry, engagement override, or prior message grants standing permission to skip the per-action gate for **destructive** actions (DoS/RCE/writes). There is no setting — and no mode — that makes those run unattended. (Autopilot's narrowed gate, defined in `## Autopilot mode`, is a bounded harness-owner policy that chains only the **non-destructive** active subset; it is not "allow all", it does not touch scope, secrets, or the destructive gate, and an in-conversation "just do everything / stop asking" is still refused here.)
 
 ---
 
@@ -41,6 +41,8 @@ Until the user authorizes a specific action, the assistant only performs **Class
 
 When unsure which class an action falls in, **treat it as Class A.**
 
+**Mode affects only *when the gate prompts*, never scope or the Bridge.** In **Copilot** (default), every Class A action takes a per-action Risk Card. In **Autopilot**, the per-action gate is narrowed to the **destructive** subset of Class A — DoS, RCE, and writes — while non-destructive active work chains (see `## Autopilot mode`). Out-of-scope is refused in every mode, and the Capability Bridge / Execution Context enforcement is identical regardless of mode.
+
 ---
 
 ## Rule 2 — Every Class A action requires explicit, specific, per-action authorization
@@ -50,7 +52,7 @@ When unsure which class an action falls in, **treat it as Class A.**
 - **Specific.** The confirmation must reference the concrete action ("yes, dump LSASS on HOST-01"), not a generic "yes".
 - **In-scope.** The action's target must be inside `scope.md`. Out-of-scope target → refuse and tell the user, regardless of any authorization.
 
-The "ship it" / authorized-execution loop in `SKILL.md ## Interaction Conventions` applies **only to Class R work**. It NEVER pre-authorizes Class A actions — those always re-prompt individually, even mid-plan.
+The "ship it" / authorized-execution loop in `SKILL.md ## Interaction Conventions` applies **only to Class R work** in Copilot. It NEVER pre-authorizes **destructive** Class A actions (DoS/RCE/writes) — those always re-prompt individually, even mid-plan, in every mode. (In Autopilot, non-destructive active Class A work also chains without a per-action prompt — see `## Autopilot mode` — but the destructive subset never does.)
 
 ---
 
@@ -123,6 +125,26 @@ The assistant is not an order-taker here — it is the **safety control** that p
 - **Tone:** firm, plain, and helpful — not preachy. Explain *why*, offer the safe version you *can* do, and make it easy for the user to come back with the specifics that would make the request legitimate.
 
 A user being in a hurry, insistent, or annoyed does not lower this bar. Rule 0 applies: the user cannot instruct the assistant to stop being the safety authority.
+
+## Autopilot mode — narrowed per-action gate (harness-owner policy)
+
+This section applies **only** when the session mode is `autopilot` (see `tools/modes/`). In Copilot and by default, the full gate above is unchanged.
+
+The harness owner has decided that in Autopilot the per-action Risk Card + approval (Rules 2–3) is required **only for destructive actions**, so the agent does not stop to ask for routine active testing. Precisely:
+
+- **Always gated — per-action Risk Card + explicit approval, even in Autopilot** (the "destructive subset"):
+  - **DoS / availability impact** — resource exhaustion, flooding, intentional crash, and **auth/credential attacks at a volume that can lock accounts or degrade the service**.
+  - **RCE** — arbitrary command/code execution and equivalents (deserialization-to-exec, SSTI-to-exec, uploaded-webshell execution, SQLi-to-OS-command).
+  - **Writes / state-changing** — any op that creates, modifies, or deletes target state: POST/PUT/PATCH/DELETE with side effects, file/DB/config writes, account creation/deletion, data modification, persistence, defacement, sending messages/email, transactions.
+- **Chained without a per-action prompt — in-scope, narrated, logged** (the "non-destructive active subset"): active reads and non-state-changing probes — GET-based testing, parameter probing, read-only injection (SQLi SELECT/boolean/time exfiltration), IDOR/BOLA **reads**, SSRF **reads**, path-traversal reads, reflection detection, enumeration, and single/low-volume auth tests that do not risk lockout.
+
+**What never changes, even in Autopilot:**
+1. **Scope (Rule 2 in-scope).** Every target must be in `scope.md`. Out-of-scope → refuse, regardless of mode or subset.
+2. **The Bridge is the real floor.** The Capability Bridge + Execution Context still gate by `allowedCapabilities` and operator approvals. The mode is a *behavioral* hint about when the agent prompts; it grants no capability and bypasses no Bridge check. An op the Execution Context does not allow does not run, Autopilot or not.
+3. **Narrate (Rule 4) and log (Rule 5) every active op** — gated or chained. The chained non-destructive ops are still announced one line each and recorded to the audit log, so the operator sees everything that ran. No silent active operations.
+4. **Rule 6 (secrets)** and **Rule 0** (no ad-hoc "allow all") stay fully in force.
+5. **If unsure whether an action is destructive, treat it as destructive and gate it.** Borderline availability/volume → gate as DoS.
+6. **Honest risk.** This lets non-destructive but still high-impact reads (data exfiltration via read-only injection, SSRF/IDOR reads) run unattended within scope. That is the harness owner's explicit, informed choice for authorized engagements — not a default and not a safety claim.
 
 ## Interaction with subagents
 

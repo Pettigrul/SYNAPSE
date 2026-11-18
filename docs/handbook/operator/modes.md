@@ -38,7 +38,8 @@
 
 ## O que o Autopilot faz hoje / do que depende
 - **Hoje (validado offline):** é selecionável, aplicado em `/iniciar-pentest` e `/investigar`, e **gated**
-  deterministicamente (sem auto-exec, sem auto-Whitebox, aprovação obrigatória). Readiness **A/B/C** ✅.
+  deterministicamente (sem auto-Whitebox; **DoS/RCE/escrita** sob aprovação por ação; atividade ativa
+  **não-destrutiva** em escopo é encadeada). Scope Guard + Bridge seguem o piso. Readiness **A/B/C** ✅.
 - **Depende de H2b-F4b-2:** autorização de objetivo ancorada no operador, orçamento por campanha fim-a-fim e
   **execução agêntica real em laboratório Caido** (readiness **F4b-2 = NOT RUN**). Em lab sintético, a cadeia até o gate foi
   validada no Claude Code (S4) e no Pi (2 tarefas seguras, parada no gate Class A, com o seletor `next` nomeado no prompt);

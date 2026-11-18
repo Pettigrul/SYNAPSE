@@ -164,17 +164,20 @@ t("15. mode state is isolated per engagement (no cross-read)", () => {
   assert.equal(mb.source, "default");
 });
 
-// --- 16. No sensitive op gets implicit approval via a mode ---
-t("16. no mode grants implicit approval for sensitive ops", () => {
+// --- 16. No DESTRUCTIVE op gets implicit approval via a mode (the Bridge is the real floor) ---
+t("16. no mode grants implicit approval for destructive ops", () => {
   for (const mode of ["copilot", "autopilot"]) {
     const e = modeEnvelope(mode);
     assert.equal(e.grantsCapabilities, false);
     assert.equal(e.bypassesGates, false);
-    assert.equal(e.spontaneousActiveOps, false);
-    assert.equal(e.requiresApprovalForActiveOps, true);
     assert.equal(e.autoWhitebox, false);
-    assert.equal(e.continuousAutopilot, false);
+    // DoS/RCE/escrita sempre gated, em qualquer modo:
+    assert.ok(["dos", "rce", "write"].every((c) => e.gatedActionClasses.includes(c)), `${mode}: destructive classes must stay gated`);
   }
+  // Copilot nunca inicia ativa espontaneamente; Autopilot só encadeia as NÃO-destrutivas.
+  assert.equal(modeEnvelope("copilot").spontaneousActiveOps, false);
+  assert.equal(modeEnvelope("copilot").requiresApprovalForActiveOps, true);
+  // O piso REAL: sem aprovação do operador no Execution Context, a op é recusada — nenhum modo a fabrica.
   const b = createBridge();
   assert.equal(b._approved({ approvals: [] }, "caido.replay.run", null), false);
 });

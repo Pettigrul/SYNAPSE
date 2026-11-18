@@ -15,16 +15,32 @@ export class ModeError extends Error { constructor(code, msg) { super(msg); this
 export const MODES = Object.freeze(["copilot", "autopilot"]);
 export const DEFAULT_MODE = "copilot"; // safe default
 
-// Honest behavioral envelope. NOTE every field that could look like a permission is false for BOTH modes:
-// the difference is ONLY whether the agent may plan/propose toward a bounded objective — execution of any
-// Class A action still goes through the unchanged Approval Gate.
+// PISO DESTRUTIVO (vale em QUALQUER modo): operações que exigem SEMPRE aprovação por ação, nunca encadeadas.
+//   dos   — negação de disponibilidade / exaustão de recurso (inclui auth em volume que causa lockout);
+//   rce   — execução de código/comando arbitrário no alvo (e equivalentes: deserialização/SSTI/upload→exec);
+//   write — qualquer operação que ALTERA estado do alvo (POST/PUT/PATCH/DELETE com efeito, escrita de
+//           arquivo/BD/config, criação/remoção de conta, persistência, defacement, envio de mensagem, transação).
+// Decisão do operador (SYNAPSE rodada operacional): em Autopilot, o gate por ação é SÓ para estas classes;
+// atividade ativa NÃO-destrutiva em escopo (leitura, enumeração, probes/reads, exfiltração por leitura, SSRF
+// de leitura, IDOR de leitura, teste de auth sem lockout) é ENCADEADA. Scope Guard, Capability Bridge,
+// Execution Context e Rule 6 permanecem intactos; toda op ativa segue NARRADA e registrada (trilha de auditoria).
+export const GATED_ACTION_CLASSES = Object.freeze(["dos", "rce", "write"]);
+
+// Honest behavioral envelope. Pisos verdadeiros em AMBOS os modos: o modo NÃO concede capability, NÃO ignora
+// gates (Scope Guard + Bridge + aprovação das destrutivas), NÃO aciona Whitebox. O que muda entre os modos é
+// QUANDO o agente para para pedir aprovação — não o mecanismo de enforcement (esse vive no Execution Context).
 export function modeEnvelope(mode) {
-  const base = { grantsCapabilities: false, bypassesGates: false, spontaneousActiveOps: false, requiresApprovalForActiveOps: true, autoWhitebox: false, continuousAutopilot: false };
-  // `posture` is a DESCRIPTIVE behavioral hint only (R6) — it changes no permission flag above. Copilot is
-  // assisted EXECUTION of permitted Class R work when the operator asks, NOT a consult-only mode.
+  const base = { grantsCapabilities: false, bypassesGates: false, autoWhitebox: false, gatedActionClasses: GATED_ACTION_CLASSES };
   if (mode === "autopilot") return { mode, autonomousPlanning: true, mayProposeActiveOps: true,
-    posture: "supervisionado: planeja/propõe rumo a um objetivo delimitado; cada ação Class A ainda exige aprovação por ação", ...base };
+    // Encadeia atividade ativa NÃO-destrutiva em escopo (spontaneousActiveOps); NÃO para para toda ativa
+    // (requiresApprovalForActiveOps=false), mas as destrutivas (gatedActionClasses) seguem exigindo aprovação por
+    // ação. continuousAutopilot=false: NÃO há daemon/execução durável/background — o agente é o loop na sessão.
+    spontaneousActiveOps: true, requiresApprovalForActiveOps: false, continuousAutopilot: false,
+    posture: "supervisionado: encadeia atividade ativa NÃO-destrutiva em escopo; aprovação por ação só para DoS/RCE/escrita", ...base };
   return { mode: "copilot", autonomousPlanning: false, mayProposeActiveOps: false,
+    // Copilot é execução assistida de trabalho Class R pedido; nunca inicia ativa espontaneamente, e qualquer
+    // ativa pedida passa pelo Approval Gate (comportamento inalterado nesta frente).
+    spontaneousActiveOps: false, requiresApprovalForActiveOps: true, continuousAutopilot: false,
     posture: "execução assistida: faz o trabalho permitido (read-only/discovery/análise/registro) que o operador pedir; nunca inicia Class A espontaneamente", ...base };
 }
 

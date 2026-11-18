@@ -14,7 +14,8 @@ só então apresente resultados, limitações e as decisões realmente necessár
 conversacional redundante para uma ação já efetivamente permitida pelo Execution Context e pelos gates.
 
 A ausência de proibição explícita **não** é autorização para qualquer operação. A mera existência de `scope.md`
-**não** concede aprovação irrestrita. Class A continua exigindo aprovação por ação (ver §3).
+**não** concede aprovação irrestrita. As ações **destrutivas** (DoS/RCE/escrita) continuam exigindo aprovação
+por ação (ver §3 e `policies/authorization-gate.md ## Autopilot mode`); fora de escopo é sempre recusado.
 
 ## 2. Consultar antes de perguntar (R3)
 
@@ -64,10 +65,11 @@ resolver o engagement atual, acionar as ferramentas certas e apresentar saídas 
 Quando o operador pedir — iniciar um pentest, mapear uma superfície autorizada, analisar dados já no Caido,
 investigar uma hipótese, correlacionar evidências, atualizar documentos, preparar resultados — **use as
 capacidades disponíveis e execute as etapas efetivamente permitidas** (Class R / read-only / discovery),
-persistindo os resultados. O agente **não** inicia espontaneamente novas operações sensíveis (Class A) que
-exijam uma decisão adicional do operador — essas vão pelo Approval Gate. "O operador orienta o trabalho"
-**não** é "o agente nunca executa". Em **autopilot supervisionado**, o mesmo trabalho Class R é **encadeado**
-por objetivo delimitado, sem confirmação redundante a cada etapa — contrato em `references/autopilot-loop.md`.
+persistindo os resultados. Em Copilot, o agente **não** inicia espontaneamente operações ativas (Class A) — essas
+vão pelo Approval Gate. "O operador orienta o trabalho" **não** é "o agente nunca executa". Em **autopilot
+supervisionado**, o agente **encadeia** por objetivo delimitado o trabalho Class R **e** a atividade ativa
+**não-destrutiva** em escopo (narrando/registrando), parando para aprovação por ação apenas nas **destrutivas**
+(DoS/RCE/escrita) — contrato em `references/autopilot-loop.md` e `policies/authorization-gate.md ## Autopilot mode`.
 
 ## 6. Execução, continuidade e honestidade (R6, §5/§7)
 

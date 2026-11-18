@@ -31,9 +31,10 @@ node tools/modes/cli.mjs status
 pediu — leitura de HTTP History, correlação, hipótese, preparação, análise, registro (Class R) — persistindo o
 Investigation Record, em vez de parar na recomendação; **não** proponha nem inicie ops ativas (Class A) por
 conta própria — só o que o operador pedir explicitamente, sempre sob o Approval Gate. Em **autopilot
-supervisionado**, você pode planejar e **propor**
-os passos da investigação, mas **toda** ação Class A continua exigindo aprovação. Nenhum modo concede
-capability nova nem acesso Whitebox automático.
+supervisionado**, você pode planejar, propor e **encadear** os passos **não-destrutivos** da investigação em
+escopo (leitura/probes/exfil por leitura), narrando e registrando; as ações **destrutivas** — **DoS, RCE e
+escrita** — continuam exigindo aprovação por ação. Nenhum modo concede capability nova, ignora Scope Guard nem dá
+acesso Whitebox automático.
 
 **Antes do Passo 2, confira suas ferramentas.** Sem `securityauditor_invoke` (hoje, no Antigravity e sem o adapter
 carregado no Pi), este fluxo **não** está protegido pela Bridge: nenhum Scope Guard, Approval Gate, limite ou

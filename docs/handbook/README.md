@@ -158,8 +158,9 @@ Ver cada capítulo (seção "Limitações / lacunas"). Consolidado em
   `policies`; sem mudança de autorização; sem sandbox próprio; não inicia P3 nem H2d-F2.
 - **Modos operacionais P3 (2026-11-05) — Novo:** skill **`/modo`** (`status`/`copilot`/`autopilot`) +
   `tools/modes/` (`mode.mjs`/`cli.mjs`). **Copilot** = padrão seguro (assistência interativa, sem ops ativas
-  espontâneas); **Autopilot supervisionado** = planeja/propõe rumo a um objetivo delimitado, **cada** ação
-  Class A sob Approval Gate, **sem** execução autônoma contínua. Estado por `engagementId`+`SA_SESSION_ID` em
+  espontâneas); **Autopilot supervisionado** = encadeia a atividade ativa **não-destrutiva** em escopo rumo a um
+  objetivo delimitado, com **DoS/RCE/escrita** sob Approval Gate por ação, **sem** daemon/execução contínua.
+  Estado por `engagementId`+`SA_SESSION_ID` em
   `<eng>/.hackbot/mode[-sid].json` (padrão existente, confinado, **sem DB novo**); copilot default; troca de
   engagement invalida; sessões concorrentes isoladas. **O modo não concede capability, não ignora gate, não
   autoriza alvo e o Bridge não importa o módulo de modos** (autorizador único = `ctx.approvals` do operador).

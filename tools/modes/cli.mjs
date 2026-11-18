@@ -46,20 +46,27 @@ function printStatus() {
   console.log(`  scope.md      ${sel.scopePresent ? (sel.scopeValid ? "presente e válido" : "presente mas INVÁLIDO") : "AUSENTE"}`);
   console.log(`  dir evidências ${sel.evidenceDir}`);
   const e = m.envelope;
+  const isAuto = m.mode === "autopilot";
   console.log(`\n  comportamento:`);
   if (e.posture) console.log(`    postura                 ${e.posture}`);
   console.log(`    planejamento autônomo   ${e.autonomousPlanning}`);
-  console.log(`    pode propor ops ativas  ${e.mayProposeActiveOps}  (execução SEMPRE exige o Approval Gate)`);
-  console.log(`    ops ativas espontâneas  ${e.spontaneousActiveOps}  (nunca)`);
+  console.log(`    pode propor ops ativas  ${e.mayProposeActiveOps}`);
+  console.log(`    ops ativas espontâneas  ${e.spontaneousActiveOps}  ${isAuto ? "(só NÃO-destrutivas, em escopo)" : "(nunca)"}`);
+  console.log(`    gate por ação para      ${e.gatedActionClasses.join(", ")}  (DoS/RCE/escrita — SEMPRE, em qualquer modo)`);
   console.log(`    concede capabilities    ${e.grantsCapabilities}  (nunca — definidas por-investigação pelo operador)`);
-  console.log(`    ignora gates            ${e.bypassesGates}  (nunca)`);
+  console.log(`    ignora gates            ${e.bypassesGates}  (nunca — Scope Guard + Execution Context intactos)`);
   console.log(`    Whitebox automático     ${e.autoWhitebox}  (nunca)`);
   console.log(`\n  capabilities (concedidas POR-INVESTIGAÇÃO via o Execution Context, NÃO pelo modo):`);
   console.log(`    ${BRIDGE_CAPABILITIES.join(", ")}`);
   console.log(`\n  limitações / pendências:`);
-  console.log(`    - Autopilot é apenas SUPERVISIONADO: pode planejar/propor rumo a um objetivo delimitado, mas toda`);
-  console.log(`      ação Classe A passa por Scope Guard + capabilities + Approval Gate + budget/limites + cancelamento.`);
-  console.log(`    - Autopilot contínuo/durável/agendado é PÓS-MVP (não implementado).`);
+  if (isAuto) {
+    console.log(`    - Autopilot encadeia atividade ativa NÃO-destrutiva em escopo (leitura/enumeração/probes/exfil por leitura);`);
+    console.log(`      DoS, RCE e ESCRITA (alteram estado) seguem exigindo Risk Card + aprovação por ação. Fora de escopo é recusado.`);
+    console.log(`    - Toda op ativa é narrada e registrada; o modo não concede capability (quem concede é o Execution Context).`);
+  } else {
+    console.log(`    - Copilot: execução assistida do trabalho permitido (Class R); qualquer op ativa pedida passa pelo Approval Gate.`);
+  }
+  console.log(`    - Autopilot contínuo/durável/agendado é PÓS-MVP (sem daemon/scheduler; o agente é o loop na sessão).`);
   console.log(`    - Autopilot agêntico real: cadeia delimitada validada no Pi apenas com dados sintéticos; Antigravity headless BLOQUEADO por permissões de shell; alvos reais NÃO EXECUTADOS.`);
   return 0;
 }
@@ -74,8 +81,9 @@ function setActive(mode) {
   console.log(`modo definido: ${r.mode}${r.switched ? ` (era ${cleanForDisplay(r.previous)})` : ""}  [engagement ${r.engagementId}, sessão ${sessionOf() || "default"}]`);
   if (mode === "autopilot") {
     console.log(`\n⚠ Autopilot é SUPERVISIONADO. Selecioná-lo NÃO concede capability e NÃO autoriza nenhum alvo.`);
-    console.log(`  Toda operação ativa ainda exige Scope Guard + capabilities do Execution Context + o`);
-    console.log(`  Approval Gate + budget/limites. Operações bloqueadas continuam bloqueadas. Sem execução contínua/autônoma.`);
+    console.log(`  Encadeia atividade ativa NÃO-destrutiva EM ESCOPO (leitura/enumeração/probes/exfil por leitura), narrando e`);
+    console.log(`  registrando cada op. DoS, RCE e ESCRITA (alteram estado) seguem exigindo Risk Card + aprovação POR AÇÃO.`);
+    console.log(`  Scope Guard, Execution Context e capabilities permanecem o piso; fora de escopo é recusado. Sem daemon/execução contínua.`);
     console.log(`  Esta seleção NÃO iniciou nenhuma operação.`);
   }
   return 0;

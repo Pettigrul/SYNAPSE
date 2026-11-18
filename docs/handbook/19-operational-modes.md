@@ -13,14 +13,20 @@
 | Consulta engagement/HTTP History/Copilot, hipóteses, KB, preparação, recomendações, Investigation Records | ✅ | ✅ |
 | Planejamento autônomo rumo a um **objetivo delimitado** do operador | ❌ | ✅ |
 | **Propor** operações ativas | só a pedido explícito | ✅ (propõe) |
-| **Executar** operação ativa | **sempre** sob Approval Gate | **sempre** sob Approval Gate |
-| Operações ativas espontâneas | ❌ nunca | ❌ nunca |
-| Concede capability / ignora gate / Whitebox automático | ❌ | ❌ |
-| Execução autônoma **contínua** | ❌ | ❌ (pós-MVP) |
+| **Executar** operação ativa **não-destrutiva** em escopo (leitura/enumeração/probes/exfil por leitura) | só a pedido explícito | ✅ **encadeia** (narra/registra) |
+| **Executar** operação **destrutiva** (DoS/RCE/escrita) | **sempre** sob Approval Gate | **sempre** sob Approval Gate |
+| Operações ativas espontâneas | ❌ nunca | ✅ só **não-destrutivas**, em escopo |
+| Concede capability / ignora gate (Scope Guard+Bridge) / Whitebox automático | ❌ | ❌ |
+| Execução autônoma **contínua/durável/agendada** | ❌ | ❌ (pós-MVP; sem daemon/scheduler) |
 
-O envelope de comportamento (`modeEnvelope`) é explícito: para **ambos** os modos `grantsCapabilities=false`,
-`bypassesGates=false`, `spontaneousActiveOps=false`, `requiresApprovalForActiveOps=true`, `autoWhitebox=false`,
-`continuousAutopilot=false`. A **única** diferença é `autonomousPlanning`/`mayProposeActiveOps`.
+O envelope de comportamento (`modeEnvelope`) é explícito. Pisos em **ambos** os modos: `grantsCapabilities=false`,
+`bypassesGates=false`, `autoWhitebox=false`, e `gatedActionClasses=["dos","rce","write"]` (as **destrutivas**
+sempre exigem aprovação por ação). **Copilot:** `spontaneousActiveOps=false`, `requiresApprovalForActiveOps=true`,
+`continuousAutopilot=false`. **Autopilot:** `spontaneousActiveOps=true` (só não-destrutivas, em escopo),
+`requiresApprovalForActiveOps=false` (não para toda ativa — só as destrutivas), `continuousAutopilot=false` (sem
+daemon/execução durável — o agente é o loop na sessão). O modo
+é um **sinal de comportamento**: o piso real de enforcement é Scope Guard + Capability Bridge + Execution Context
+(ver `policies/authorization-gate.md ## Autopilot mode`).
 
 ## 19.2 Como selecionar e consultar
 
@@ -56,7 +62,8 @@ bloqueadas permanecem bloqueadas em ambos os modos.
 
 - **Autopilot contínuo / execução durável / agendamento / retomada autônoma:** **pós-MVP** (não implementado).
 - **Autorização de objetivo** para execução supervisionada ponta-a-ponta: **lacuna explícita** — não há
-  mecanismo; cada ação continua sob aprovação por ação. Não fabricamos uma autorização de objetivo.
+  mecanismo de autorização em lote; cada ação **destrutiva** (DoS/RCE/escrita) continua sob aprovação por ação.
+  Não fabricamos uma autorização de objetivo.
 - **F5b (workflows nativos Caido):** permanece **V2**.
 
 ## 19.6 Exemplo de uso no pentest

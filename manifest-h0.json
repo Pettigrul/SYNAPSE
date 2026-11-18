@@ -82,7 +82,7 @@
   },
   "staging_count": 127,
   "policy_hashes": {
-    "authorization-gate": "042e73fa20195753eeb745a945d72992471916bcdd177eba8e1c10f6d1fb316d",
+    "authorization-gate": "3179042100cb8fcf879e2d098b3b6d6027774c14b6e2b5ab7d71c2bd8f31f623",
     "verification-contract": "3c6ec9dd3a51f1336aefc455fbf2808647d34ef835720faaecd2f1a3feee2efa",
     "native-tooling-doctrine": "069522e00def2484a333d62c1d17a21ecf5156b5452ec302f3766ebee17cbebe"
   },

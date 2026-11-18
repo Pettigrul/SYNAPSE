@@ -100,17 +100,27 @@ await t("privilege-escalation attempt is rejected / auth fields ignored", () => 
   assert.ok(!("authorization" in written) && !("approved" in written), "fabricated auth fields must not be stored");
 });
 
-await t("mode envelope grants no permission (both modes)", () => {
+await t("mode envelope grants no permission; destructive gate holds in both modes", () => {
   for (const mode of MODES) {
     const e = modeEnvelope(mode);
     assert.equal(e.grantsCapabilities, false);
     assert.equal(e.bypassesGates, false);
-    assert.equal(e.spontaneousActiveOps, false);
-    assert.equal(e.requiresApprovalForActiveOps, true);
     assert.equal(e.autoWhitebox, false);
-    assert.equal(e.continuousAutopilot, false);
+    // PISO destrutivo em QUALQUER modo: DoS/RCE/escrita sempre exigem aprovação por ação.
+    assert.deepEqual([...e.gatedActionClasses].sort(), ["dos", "rce", "write"]);
     assert.ok(!("budget" in e), "mode must not define a budget (budgets live in the Execution Context)");
   }
+  // Copilot: nunca inicia ativa espontaneamente; toda ativa pedida passa pelo gate.
+  const cop = modeEnvelope("copilot");
+  assert.equal(cop.spontaneousActiveOps, false);
+  assert.equal(cop.requiresApprovalForActiveOps, true);
+  assert.equal(cop.continuousAutopilot, false);
+  // Autopilot: encadeia ativa NÃO-destrutiva (não para para toda ativa), mas segue sem conceder capability/
+  // ignorar gates, e as destrutivas continuam gated (acima). O piso real é o Bridge (teste abaixo).
+  const auto = modeEnvelope("autopilot");
+  assert.equal(auto.spontaneousActiveOps, true);
+  assert.equal(auto.requiresApprovalForActiveOps, false);
+  assert.equal(auto.continuousAutopilot, false); // sem daemon/execução durável — o agente é o loop na sessão
 });
 
 await t("approval gate requires an OPERATOR approval — mode/LLM cannot fabricate it", () => {
