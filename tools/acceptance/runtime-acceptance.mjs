@@ -94,8 +94,8 @@ function sh(cwd, bin, args, extra = {}) {
 const node = (cwd, rel, args, extra) => sh(cwd, process.execPath, [rel, ...args], extra);
 const wcli = (cwd, args, extra) => node(cwd, "tools/workspace/cli.mjs", args, extra);
 const mcli = (cwd, args, extra) => node(cwd, "tools/modes/cli.mjs", args, extra);
-const activeIn = (cwd) => (wcli(cwd, ["active"]).out.match(/active: (\S+)/) || [])[1] || null;
-const modeIn = (cwd) => (mcli(cwd, ["status"]).out.match(/mode: (\w+)/) || [])[1] || null;
+const activeIn = (cwd) => (wcli(cwd, ["active"]).out.match(/(?:active|ativo): (\S+)/) || [])[1] || null;
+const modeIn = (cwd) => (mcli(cwd, ["status"]).out.match(/(?:mode|modo): (\w+)/) || [])[1] || null;
 const read = (f) => { try { return fs.readFileSync(f, "utf8"); } catch { return null; } };
 const inEng = (rel, eng = ENG_DIR) => path.join(eng, rel);
 
@@ -298,7 +298,7 @@ async function unitEngagement() { // 3 create+select; 5 bootstrap + idempotency 
     disk("nine numbered dirs", dirs.length === 9, `${dirs.length} dirs`),
     disk("AGENTS.md, not CLAUDE.md (follows the activation marker)", fs.existsSync(inEng("AGENTS.md")) && !fs.existsSync(inEng("CLAUDE.md"))),
     disk("scope installed verbatim", read(inEng("scope.md")) === SCOPE_TEXT, rel(inEng("scope.md"))),
-    disk("third bootstrap changes no byte", before && before === hashTree(ENG_DIR) && /verified \(already complete\)/.test(again.out), `tree ${before}`),
+    disk("third bootstrap changes no byte", before && before === hashTree(ENG_DIR) && /verificado \(já completo\)/.test(again.out), `tree ${before}`),
   ], run));
 }
 

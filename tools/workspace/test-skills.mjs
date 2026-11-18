@@ -24,9 +24,10 @@ const MGMT = ["listar-engagements", "criar-engagement", "usar-engagement", "enga
 const ENTRY = ["investigar", "iniciar-pentest"];        // P1 consolidated execution entry points
 const ACT = ["ativar-projeto", "desativar-projeto"];    // P2 project-scoped activation
 const MODE = ["modo"];                                  // P3 operational mode (copilot / supervised autopilot)
+const KNOWLEDGE = ["incorporar-conhecimento"];          // P5 natural-language intake → KB (routes to flows-intake, no parallel mechanism)
 const ALIAS = ["iniciar-investigacao", "mode"];         // non-divergent aliases: iniciar-investigacao→/investigar (deprecated), mode→/modo (EN)
 const ALIAS_TARGET = { "iniciar-investigacao": "/investigar", "mode": "/modo" };
-const EXPECTED = [...MGMT, ...ENTRY, ...ACT, ...MODE, ...ALIAS];
+const EXPECTED = [...MGMT, ...ENTRY, ...ACT, ...MODE, ...KNOWLEDGE, ...ALIAS];
 const REFERENCES = path.join(REPO, "references");
 
 let n = 0, fail = 0;
@@ -81,6 +82,11 @@ for (const name of EXPECTED) {
       assert.ok(b.includes(target), `alias must point to ${target}`);
       return;                                   // a pure alias need not invoke a CLI
     }
+    if (KNOWLEDGE.includes(name)) {               // a knowledge/intake skill routes to the intake flow + validator, not a stateful engagement CLI
+      assert.ok(/flows-intake\.md/.test(b), "intake skill must route to the canonical intake flow (no parallel mechanism)");
+      assert.ok(/validate_h0\.mjs/.test(b), "intake skill must validate the KB after a write (keep the gate green)");
+      return;
+    }
     const usesCli = /tools\/(workspace|preflight|activation|modes)\/cli\.mjs/.test(b);
     assert.ok(usesCli, "body must invoke an existing Node CLI (no re-implemented logic)");
   });
@@ -104,7 +110,9 @@ t("iniciar-pentest: routes to dispatcher+flows, no new orchestrator, not autonom
   const md = readSkill("iniciar-pentest"); const plain = md.replace(/[*`]/g, "");
   assert.ok(/security-auditor|SKILL\.md|dispatcher principal/i.test(md), "must route to the main dispatcher");
   assert.ok(/\bn[ãa]o\s+(h[áa]|cria)[^.]*orquestrador/i.test(plain), "must state it does NOT create a new orchestrator");
-  assert.ok(/\bn[ãa]o\s+presuma[^.]*aut[ôóo]noma/i.test(plain), "must not presume continuous autonomous execution");
+  // P2 (autopilot de verdade): a honestidade preservada é "sem autonomia CONTÍNUA/background" (sem daemon/scheduler),
+  // NÃO a antiga "não presuma execução autônoma" — essa frase induzia passividade e bloqueava o encadeamento Class R.
+  assert.ok(/n[ãa]o h[áa][^.]*(daemon|scheduler|background)/i.test(plain), "must disclaim continuous/background autonomy (no daemon/scheduler)");
   assert.ok(/por a[çc][ãa]o|Class A|Approval Gate|aprova/i.test(md), "active ops stay under per-action authorization");
 });
 
@@ -176,50 +184,50 @@ const S3 = { SA_ENGAGEMENT_ROOT: ROOT, SA_SESSION_ID: "sess-3" };
 
 t("list: empty external root", () => {
   const r = run(CLI, ["list"], S1);
-  assert.equal(r.code, 0); assert.match(r.out, /no engagements under/);
+  assert.equal(r.code, 0); assert.match(r.out, /nenhum engagement em/);
 });
 
 t("create (init) two engagements", () => {
   const a = run(CLI, ["init", "--name", "acme", "--modality", "graybox"], S1);
   const b = run(CLI, ["init", "--name", "globex"], S1);
-  assert.equal(a.code, 0); assert.match(a.out, /created:.*acme/);
-  assert.equal(b.code, 0); assert.match(b.out, /created:.*globex/);
+  assert.equal(a.code, 0); assert.match(a.out, /criado:.*acme/);
+  assert.equal(b.code, 0); assert.match(b.out, /criado:.*globex/);
   assert.ok(fs.existsSync(path.join(ROOT, "acme", ".engagement.json")));
 });
 
 t("use (select) is explicit + persists a session pointer", () => {
   const r = run(CLI, ["use", "--name", "acme"], S1);
-  assert.equal(r.code, 0); assert.match(r.out, /active engagement set: acme/);
+  assert.equal(r.code, 0); assert.match(r.out, /engagement ativo definido: acme/);
 });
 
 t("SA_SESSION_ID propagates across processes (active sees the selection)", () => {
   const r = run(CLI, ["active"], S1);
-  assert.equal(r.code, 0); assert.match(r.out, /active: acme\s+\(via session\)/);
+  assert.equal(r.code, 0); assert.match(r.out, /ativo: acme\s+\(via session\)/);
 });
 
 t("SA_SESSION_ID isolates concurrent sessions (sess-2 has no selection)", () => {
   const r = run(CLI, ["active"], S2);
-  assert.equal(r.code, 0); assert.match(r.out, /no active engagement/);
+  assert.equal(r.code, 0); assert.match(r.out, /nenhum engagement ativo/);
 });
 
 t("switch warns + requires clean context (never claims history purged)", () => {
   const r = run(CLI, ["use", "--name", "globex"], S1);
   assert.equal(r.code, 0);
-  assert.match(r.out, /switched from 'acme'/);
-  assert.match(r.out, /does NOT purge any history/);
-  assert.match(r.out, /CLEAN session/);
+  assert.match(r.out, /trocado de 'acme'/);
+  assert.match(r.out, /NÃO limpa nenhum histórico/);
+  assert.match(r.out, /sessão LIMPA/);
 });
 
 t("nonexistent engagement → actionable error, no silent guess", () => {
   const r = run(CLI, ["use", "--name", "zzz-nope"], S1);
   assert.notEqual(r.code, 0);
-  assert.match(r.err, /no engagement named 'zzz-nope'/);
-  assert.match(r.err, /available: .*(acme|globex)/);
+  assert.match(r.err, /nenhum engagement chamado 'zzz-nope'/);
+  assert.match(r.err, /disponíveis: .*(acme|globex)/);
 });
 
 t("associate Caido project (binding in the manifest)", () => {
   const r = run(CLI, ["associate", "--name", "acme", "--project-id", "proj-ACME-123"], S1);
-  assert.equal(r.code, 0); assert.match(r.out, /associated engagement 'acme' → Caido project proj-ACME-123/);
+  assert.equal(r.code, 0); assert.match(r.out, /engagement 'acme' associado → projeto Caido proj-ACME-123/);
 });
 
 t("list marks the active engagement (no silent switch)", () => {
@@ -232,12 +240,12 @@ t("list marks the active engagement (no silent switch)", () => {
 t("no selection → engagement-dependent op blocked (sess-3, read of active ctx)", () => {
   const r = run(CLI, ["show"], S3);             // no --name, no active in sess-3
   assert.notEqual(r.code, 0);
-  assert.match(r.err, /no active engagement selected/);
+  assert.match(r.err, /nenhum engagement ativo selecionado/);
 });
 
 t("engagement-atual works without selection (read-only, not blocked)", () => {
   const r = run(CLI, ["active"], S3);
-  assert.equal(r.code, 0); assert.match(r.out, /no active engagement/);
+  assert.equal(r.code, 0); assert.match(r.out, /nenhum engagement ativo/);
 });
 
 t("evidence dir resolves inside the ACTIVE engagement (confined)", () => {
@@ -250,12 +258,12 @@ t("evidence dir resolves inside the ACTIVE engagement (confined)", () => {
 
 t("pentest entry: NO engagement → active reports none (entry must stop)", () => {
   const r = run(CLI, ["active"], S2);          // sess-2 has no selection
-  assert.equal(r.code, 0); assert.match(r.out, /no active engagement/);
+  assert.equal(r.code, 0); assert.match(r.out, /nenhum engagement ativo/);
 });
 
 t("pentest entry: valid engagement + correct Caido project preserved", () => {
   run(CLI, ["use", "--name", "acme"], S2);
-  assert.match(run(CLI, ["active"], S2).out, /active: acme/);
+  assert.match(run(CLI, ["active"], S2).out, /ativo: acme/);
   const s = JSON.parse(run(CLI, ["show", "--name", "acme"], S2).out);
   assert.equal(s.caidoProjectId, "proj-ACME-123");  // project comes from the SELECTED engagement's manifest
 });
@@ -265,7 +273,7 @@ t("pentest entry: valid engagement + correct Caido project preserved", () => {
 t("verificar-ambiente: preflight runs with a verdict + exit mapping", () => {
   const r = run(PRECLI, ["preflight", "--profile", "core-lab"], S1);
   assert.ok([0, 1, 2].includes(r.code), `verdict exit ${r.code}`);
-  assert.match(r.out, /verdict: (READY|DEGRADED|BLOCKED)/);
+  assert.match(r.out, /veredito: (READY|DEGRADED|BLOCKED)/);
 });
 
 t("verificar-ambiente: doctor always exits 0, prints no secret values", () => {

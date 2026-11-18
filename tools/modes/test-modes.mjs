@@ -54,17 +54,17 @@ await t("status via CLI shows mode + honest NOT RUN", () => {
   assert.equal(use.status, 0, use.stderr);
   const r = run(["status"], { SA_ENGAGEMENT_ROOT: ROOT, SA_SESSION_ID: "cli" });
   assert.equal(r.code, 0);
-  assert.match(r.out, /mode: copilot/);
-  assert.match(r.out, /NOT RUN|readiness D pending/);
-  assert.match(r.out, /granted PER-INVESTIGATION/);
+  assert.match(r.out, /modo: copilot/);
+  assert.match(r.out, /NÃO EXECUTADOS|readiness D pending/);
+  assert.match(r.out, /concedidas POR-INVESTIGAÇÃO/);
 });
 
 await t("missing engagement: getMode throws; CLI set fails; CLI status works", () => {
   assert.throws(() => getMode({ engagement: null, sessionId: "x" }), (e) => e.code === "no-engagement");
   const set = run(["autopilot"], { SA_ENGAGEMENT_ROOT: ROOT, SA_SESSION_ID: "empty" }); // 'empty' session has no selection
-  assert.notEqual(set.code, 0); assert.match(set.err, /no active engagement/);
+  assert.notEqual(set.code, 0); assert.match(set.err, /nenhum engagement ativo/);
   const st = run(["status"], { SA_ENGAGEMENT_ROOT: ROOT, SA_SESSION_ID: "empty" });
-  assert.equal(st.code, 0); assert.match(st.out, /NO active engagement/);
+  assert.equal(st.code, 0); assert.match(st.out, /NENHUM engagement ativo/);
 });
 
 await t("engagement switch invalidates the prior mode (per-engagement isolation)", () => {

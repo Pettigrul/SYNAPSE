@@ -66,7 +66,8 @@ investigar uma hipótese, correlacionar evidências, atualizar documentos, prepa
 capacidades disponíveis e execute as etapas efetivamente permitidas** (Class R / read-only / discovery),
 persistindo os resultados. O agente **não** inicia espontaneamente novas operações sensíveis (Class A) que
 exijam uma decisão adicional do operador — essas vão pelo Approval Gate. "O operador orienta o trabalho"
-**não** é "o agente nunca executa". (Autopilot: inalterado nesta rodada; ver `tools/modes/`.)
+**não** é "o agente nunca executa". Em **autopilot supervisionado**, o mesmo trabalho Class R é **encadeado**
+por objetivo delimitado, sem confirmação redundante a cada etapa — contrato em `references/autopilot-loop.md`.
 
 ## 6. Execução, continuidade e honestidade (R6, §5/§7)
 

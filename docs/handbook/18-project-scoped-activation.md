@@ -40,7 +40,7 @@ tools/  references/  workflows/  skills/(KB)  policies/  agents/  reports/  SKIL
 ```
 
 Por runtime declarado, além desses: `pi` → `AGENTS.md` e `.pi/settings.json`; `antigravity` → `AGENTS.md` e
-`.agents/skills` (diretório de links: as 13 skills e `security-auditor` → `SKILL.md`, sem cópia). Tudo dentro do projeto; nada
+`.agents/skills` (diretório de links: as 14 skills e `security-auditor` → `SKILL.md`, sem cópia). Tudo dentro do projeto; nada
 global. `--caido` registra o opt-in ao `CAIDO_TOKEN` central fora do projeto, ao lado do `.env`.
 `activate` recusa projeto cujo caminho real é o harness ou um diretório global, e `.claude`, `.pi` ou `.agents` que sejam links para fora do projeto. Marcador inválido: `deactivate --project <dir> --repair` remove só os links deste harness, preserva seus arquivos e renomeia o marcador para `.invalid`. `activate` e `status` listam o que o projeto traz além
 dos links (`.pi/extensions`, `.agents/hooks.json`, `AGENTS.override.md`…): informam, não bloqueiam.

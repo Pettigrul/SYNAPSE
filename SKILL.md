@@ -186,6 +186,7 @@ Edit the file listed here, not somewhere else. Changes to what a file does must 
 | `workflows/flows-status.md` | Flows 11, 13–16 (leads/gadgets lifecycle, recommendation, chain check, reportability, checkpoint), report lifecycle transitions | State management |
 | `workflows/flows-report.md` | Flows 10, 10b (report writing, revision, triage) | Report workflow |
 | `workflows/flows-recon.md` | Flow 9R — structured native recon (host/network/web phases) | Recon methodology |
+| `workflows/flows-auth.md` | Authenticated web/API workflow (UNAUTH → AUTH → TESTING → EVIDENCE → CONTINUE; creds by reference; failure never destroys the engagement) | Authenticated recon/testing |
 | `workflows/flows-forge.md` | Flow 21 (forge micro-tool builder — native + Tier-1 blueprints) | Forge tools |
 | `workflows/flows-proxy.md` | Flow 19 (proxy sync, traffic import, replay) | Proxy integration |
 | `workflows/flows-misc.md` | Flows 5–7, 18 (reorganize, export, cross-ref, compact) | Utility flows |
@@ -241,6 +242,7 @@ KB files are self-contained. Improving a category = editing files in that subfol
 | Trigger | Flow | Load |
 |---------|------|------|
 | recon [target/host] / enumerate [host] / map surface / start recon | Flow 9R | `workflows/flows-recon.md` |
+| login / authenticate / use these creds / authenticated area / session expired / continue after login | Authenticated workflow | `workflows/flows-auth.md` |
 | how should I assess this / what's the methodology / host-first or web-first / ROI ranking | Methodology | `skills/methodology/SKILL.md` |
 | how do I do [X] without [tool] / native equivalent of [tool] / tooling doctrine | — | `policies/native-tooling-doctrine.md` |
 | prepare evidence / capture PoC / redact / sanitize log | Evidence Hygiene | `skills/evidence-hygiene/SKILL.md` |

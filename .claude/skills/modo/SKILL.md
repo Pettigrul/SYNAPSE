@@ -45,5 +45,6 @@ ação**. Registra resultados/evidências e **encerra** ao atingir objetivo/limi
 - **Pertence à sessão do engagement** (não ao `.env`); trocar de engagement invalida o modo anterior
   (volta a Copilot) e exige reconstrução de contexto — sem alegar limpeza do histórico do LLM sem reinício real.
 - Selecionar modo **não** dispara Replay/Race/qualquer op ativa. Respeitado por `/iniciar-pentest` e
-  `/investigar`. **Honestidade:** Autopilot real ponta-a-ponta **não** é validado nesta rodada (lab = NOT RUN).
-  Ver handbook cap. 19 (modos) e a matriz de readiness.
+  `/investigar`. **Honestidade:** Autopilot **encadeia** o trabalho Class R permitido por objetivo (contrato em
+  `references/autopilot-loop.md`); o que ainda não foi validado em runtime é o ciclo ponta-a-ponta contra **alvo
+  real** — esse ciclo permanece **NOT RUN** (exercitado só em lab sintético). Ver handbook cap. 19 (modos) e a matriz de readiness.

@@ -95,8 +95,8 @@ const modeIn = (p, args, env = {}) => run(MCLI, args, { cwd: p, env: { SA_ENGAGE
 await t("two projects sharing a root keep independent selections across processes", () => {
   assert.equal(inP(P1, ["use", "--name", "alpha"]).code, 0);
   assert.equal(inP(P2, ["use", "--name", "beta"]).code, 0);
-  assert.match(inP(P1, ["active"]).out, /active: alpha/);
-  assert.match(inP(P2, ["active"]).out, /active: beta/);
+  assert.match(inP(P1, ["active"]).out, /ativo: alpha/);
+  assert.match(inP(P2, ["active"]).out, /ativo: beta/);
   const pointers = fs.readdirSync(path.join(SHARED, STATE_ROOT_DIR)).filter((f) => f.startsWith("active"));
   assert.equal(pointers.length, 2, pointers.join(","));
   assert.ok(!pointers.includes("active.json"), "the shared default pointer must stay unused");
@@ -106,24 +106,24 @@ await t("clearing one project's selection leaves the other", () => {
   const a = project(["pi"]), b = project(["pi"]);
   inP(a, ["use", "--name", "alpha"]); inP(b, ["use", "--name", "alpha"]);
   assert.equal(inP(a, ["clear"]).code, 0);
-  assert.match(inP(a, ["active"]).out, /no active engagement/);
-  assert.match(inP(b, ["active"]).out, /active: alpha/);
+  assert.match(inP(a, ["active"]).out, /nenhum engagement ativo/);
+  assert.match(inP(b, ["active"]).out, /ativo: alpha/);
 });
 
 await t("two projects on the SAME engagement keep independent modes", () => {
   const a = project(["pi"]), b = project(["pi"]);
   inP(a, ["use", "--name", "alpha"]); inP(b, ["use", "--name", "alpha"]);
   assert.equal(modeIn(a, ["autopilot"]).code, 0);
-  assert.match(modeIn(a, ["status"]).out, /mode: autopilot/);
-  assert.match(modeIn(b, ["status"]).out, /mode: copilot/);
+  assert.match(modeIn(a, ["status"]).out, /modo: autopilot/);
+  assert.match(modeIn(b, ["status"]).out, /modo: copilot/);
 });
 
 await t("explicit SA_SESSION_ID: its own pointer, bound to the project, never shared with another one", () => {
   const env = { SA_SESSION_ID: "shared-op" };
   assert.equal(inP(P1, ["use", "--name", "beta"], env).code, 0);
-  assert.match(inP(P1, ["active"], env).out, /active: beta/);
-  assert.match(inP(P2, ["active"], env).out, /no active engagement/);
-  assert.match(inP(P1, ["active"]).out, /active: alpha/, "the derived session is untouched");
+  assert.match(inP(P1, ["active"], env).out, /ativo: beta/);
+  assert.match(inP(P2, ["active"], env).out, /nenhum engagement ativo/);
+  assert.match(inP(P1, ["active"]).out, /ativo: alpha/, "the derived session is untouched");
 });
 
 await t("non-activated cwd: no shared default pointer, the selection refuses", () => {
@@ -178,7 +178,7 @@ await t("bootstrap is idempotent: second run changes no byte and says so", () =>
   const snap = () => { const s = tree(dir); delete s[AUDIT_LOG]; return s; };
   const before = snap(), auditBefore = fs.readFileSync(log, "utf8");
   const r = run(WCLI, ["bootstrap", "--name", "x"], { cwd: p, env: { SA_ENGAGEMENT_ROOT: root } });
-  assert.equal(r.code, 0); assert.match(r.out, /verified \(already complete\)/);
+  assert.equal(r.code, 0); assert.match(r.out, /verificado \(já completo\)/);
   assert.deepEqual(snap(), before);
   assert.ok(fs.readFileSync(log, "utf8").startsWith(auditBefore), "the audit log only appends"); // its own contract: every load is logged
 });
@@ -243,8 +243,8 @@ await t("doctor reports runtimes from PATH, not from harness files", () => {
 await t("doctor reports the cwd project's activation", () => {
   const p = project(["antigravity"]);
   const out = JSON.parse(run(PCLI, ["doctor", "--json"], { cwd: p }).out).facts.activation;
-  assert.match(out, /declared: antigravity/); assert.match(out, /healthy: true/);
-  assert.match(JSON.parse(run(PCLI, ["doctor", "--json"], { cwd: fresh("plain") }).out).facts.activation, /not an activated project/);
+  assert.match(out, /declarado: antigravity/); assert.match(out, /saudável: true/);
+  assert.match(JSON.parse(run(PCLI, ["doctor", "--json"], { cwd: fresh("plain") }).out).facts.activation, /não é um projeto ativado/);
 });
 
 // ---- root inside the harness ----
@@ -314,26 +314,26 @@ const M = (root, args, env = {}, cwd = TMP) => run(MCLI, args, { cwd, env: { SA_
 await t("switching engagement returns to copilot; going back does not resurrect autopilot", () => {
   const root = modeFixture();
   W(root, ["use", "--name", "a"]); assert.equal(M(root, ["autopilot"]).code, 0);
-  assert.match(M(root, ["status"]).out, /mode: autopilot/);
-  assert.match(W(root, ["use", "--name", "b"]).out, /switched from 'a'/);
-  assert.match(M(root, ["status"]).out, /mode: copilot/);
+  assert.match(M(root, ["status"]).out, /modo: autopilot/);
+  assert.match(W(root, ["use", "--name", "b"]).out, /trocado de 'a'/);
+  assert.match(M(root, ["status"]).out, /modo: copilot/);
   assert.equal(M(root, ["autopilot"]).code, 0);
   W(root, ["use", "--name", "a"]);
-  assert.match(M(root, ["status"]).out, /mode: copilot/);
+  assert.match(M(root, ["status"]).out, /modo: copilot/);
 });
 
 await t("re-selecting the same engagement keeps the mode", () => {
   const root = modeFixture();
   W(root, ["use", "--name", "a"]); M(root, ["autopilot"]); W(root, ["use", "--name", "a"]);
-  assert.match(M(root, ["status"]).out, /mode: autopilot/);
+  assert.match(M(root, ["status"]).out, /modo: autopilot/);
 });
 
 await t("a switch in one session leaves another session's mode alone", () => {
   const root = modeFixture();
   W(root, ["use", "--name", "b"], { SA_SESSION_ID: "other" }); M(root, ["autopilot"], { SA_SESSION_ID: "other" });
   W(root, ["use", "--name", "a"]); W(root, ["use", "--name", "b"]);
-  assert.match(M(root, ["status"], { SA_SESSION_ID: "other" }).out, /mode: autopilot/);
-  assert.match(M(root, ["status"]).out, /mode: copilot/);
+  assert.match(M(root, ["status"], { SA_SESSION_ID: "other" }).out, /modo: autopilot/);
+  assert.match(M(root, ["status"]).out, /modo: copilot/);
 });
 
 await t("mode file key is sanitized like the pointer: a hostile session id stays confined", () => {
@@ -349,16 +349,16 @@ await t("mode state follows the derived session of an activated project across p
   assert.equal(run(WCLI, ["use", "--name", "a"], { cwd: p, env }).code, 0);
   assert.equal(run(MCLI, ["autopilot"], { cwd: p, env }).code, 0);
   const r = run(MCLI, ["status"], { cwd: p, env });
-  assert.match(r.out, /mode: autopilot/); assert.match(r.out, /session\s+prj-[0-9a-f]{12}/);
+  assert.match(r.out, /modo: autopilot/); assert.match(r.out, /sessão\s+prj-[0-9a-f]{12}/);
 });
 
 // ---- --help never mutates ----
 
 for (const args of [["--help"], ["-h"], ["autopilot", "--help"], ["autopilot", "-h"], ["clear", "--help"], ["copilot", "--help"]]) {
-  await t(`modes help never changes the mode: ${args.join(" ")}`, () => {
+  await t(`modes help never changes the modo: ${args.join(" ")}`, () => {
     const root = modeFixture(); W(root, ["use", "--name", "a"]); M(root, ["autopilot"]); const before = tree(root);
     const r = M(root, args);
-    assert.equal(r.code, 0, r.err); assert.match(r.out, /Usage:/);
+    assert.equal(r.code, 0, r.err); assert.match(r.out, /Uso:/);
     assert.deepEqual(tree(root), before);
   });
 }

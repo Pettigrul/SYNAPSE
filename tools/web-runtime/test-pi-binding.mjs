@@ -74,7 +74,7 @@ await t("no selection in this project: a context that belongs to an engagement i
 });
 await t("outside any project: same rule, and the message explains the missing context", async () => {
   scenario(fresh("plain")); const { call } = adapter();
-  const r = await call("eng:client-a"); assert.equal(r.error.code, "no-active-engagement"); assert.match(r.error.message, /no unambiguous project context/);
+  const r = await call("eng:client-a"); assert.equal(r.error.code, "no-active-engagement"); assert.match(r.error.message, /sem contexto de projeto inequívoco/);
   assert.equal((await call("opaque")).ok, true);
 });
 await t("a later `use` counts: an investigation already open stops working when the engagement changes", async () => {

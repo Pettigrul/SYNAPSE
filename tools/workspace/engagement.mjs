@@ -46,7 +46,7 @@ export class WhiteboxAccessError extends WorkspaceError {
 export function sanitizeName(name) {
   let n = String(name == null ? "" : name).replace(/[?*:"<>|\\/]/g, "_").replace(/[&=]/g, "-");
   n = n.replace(/_+/g, "_").replace(/^[_.]+|[_.]+$/g, "").toLowerCase();
-  if (!n) throw new WorkspaceError("bad-name", "engagement name sanitizes to empty");
+  if (!n) throw new WorkspaceError("bad-name", "o nome do engagement sanitiza para vazio");
   return n;
 }
 
@@ -55,8 +55,8 @@ function readManifest(engDir) {
   if (!fs.existsSync(p)) return null;
   let m;
   try { m = JSON.parse(fs.readFileSync(p, "utf8")); }
-  catch (e) { throw new WorkspaceError("bad-manifest", `corrupt manifest at ${p}: ${e.message}`); }
-  if (!m || typeof m !== "object" || Array.isArray(m)) throw new WorkspaceError("bad-manifest", `corrupt manifest at ${p}: not a JSON object`);
+  catch (e) { throw new WorkspaceError("bad-manifest", `manifest corrompido em ${p}: ${e.message}`); }
+  if (!m || typeof m !== "object" || Array.isArray(m)) throw new WorkspaceError("bad-manifest", `manifest corrompido em ${p}: não é um objeto JSON`);
   return m;
 }
 
@@ -87,10 +87,10 @@ export function validateScope(scope) {
   }
   const errors = [];
   if (!text || typeof text !== "string" || !text.trim()) {
-    return { ok: false, errors: ["empty scope"] };
+    return { ok: false, errors: ["scope vazio"] };
   }
-  if (!/^#\s+Scope\b/m.test(text)) errors.push("missing '# Scope' title");
-  if (!/^##\s+In Scope\b/m.test(text)) errors.push("missing '## In Scope' section");
+  if (!/^#\s+Scope\b/m.test(text)) errors.push("falta o título '# Scope'");
+  if (!/^##\s+In Scope\b/m.test(text)) errors.push("falta a seção '## In Scope'");
   return { ok: errors.length === 0, errors };
 }
 
@@ -107,13 +107,13 @@ function baseManifest({ name, modality, caidoProjectId }) {
 
 // Create a new engagement, or adopt/return an existing one. Never overwrites.
 export function initEngagement({ root, name, modality = DEFAULT_MODALITY, caidoProjectId = null, scope = null }) {
-  if (!root) throw new WorkspaceError("bad-params", "root (ENGAGEMENT_ROOT) required");
+  if (!root) throw new WorkspaceError("bad-params", "root (ENGAGEMENT_ROOT) obrigatório");
   if (!MODALITIES.includes(modality)) {
-    throw new WorkspaceError("bad-modality", `unknown modality: ${modality} (valid: ${MODALITIES.join(", ")})`);
+    throw new WorkspaceError("bad-modality", `modality desconhecida: ${modality} (válidas: ${MODALITIES.join(", ")})`);
   }
   if (scope != null) {
     const v = validateScope(scope);
-    if (!v.ok) throw new WorkspaceError("bad-scope", `invalid scope.md: ${v.errors.join("; ")}`);
+    if (!v.ok) throw new WorkspaceError("bad-scope", `scope.md inválido: ${v.errors.join("; ")}`);
   }
   const engDir = path.join(root, sanitizeName(name));
   const state = detectWorkspace(engDir);
@@ -131,14 +131,14 @@ export function initEngagement({ root, name, modality = DEFAULT_MODALITY, caidoP
 
 export function loadEngagement({ dir }) {
   const state = detectWorkspace(dir);
-  if (state === "empty") throw new WorkspaceError("not-found", `no engagement at ${dir}`);
+  if (state === "empty") throw new WorkspaceError("not-found", `nenhum engagement em ${dir}`);
   if (state === "legacy") {
     return { dir, kind: "legacy", schema: 0, modality: DEFAULT_MODALITY,
              whitebox: { reserved: false, authorized: false, grants: [] }, caido: { projectId: null } };
   }
   const m = readManifest(dir);
   if (m.schema > WORKSPACE_SCHEMA) {
-    throw new WorkspaceError("schema-too-new", `manifest schema ${m.schema} newer than supported ${WORKSPACE_SCHEMA}`);
+    throw new WorkspaceError("schema-too-new", `schema do manifest ${m.schema} mais novo que o suportado ${WORKSPACE_SCHEMA}`);
   }
   return { dir, kind: "managed", ...m };
 }
@@ -155,9 +155,9 @@ export function resolveWorkspacePath(engagement, relPath, { reason = "" } = {}) 
   }
   if (!decision.allow) {
     if (decision.reason === "path-escapes-engagement-root") {
-      throw new WorkspaceError("path-escape", `path escapes engagement root: ${relPath}`);
+      throw new WorkspaceError("path-escape", `caminho escapa da raiz do engagement: ${relPath}`);
     }
-    throw new WhiteboxAccessError(`Whitebox access denied: ${decision.reason}`);
+    throw new WhiteboxAccessError(`acesso Whitebox negado: ${decision.reason}`);
   }
   return path.resolve(engDir, relPath);
 }
@@ -165,7 +165,7 @@ export function resolveWorkspacePath(engagement, relPath, { reason = "" } = {}) 
 // Lazily create a standard bucket directory (no eager empty dirs at init).
 export function ensureBucket(engagement, bucketKey) {
   const name = BUCKETS[bucketKey];
-  if (!name) throw new WorkspaceError("bad-bucket", `unknown bucket: ${bucketKey}`);
+  if (!name) throw new WorkspaceError("bad-bucket", `bucket desconhecido: ${bucketKey}`);
   const full = resolveWorkspacePath(engagement, name, { reason: "ensureBucket" });
   fs.mkdirSync(full, { recursive: true });
   return full;
@@ -198,11 +198,11 @@ export function sourcesForModality(engagement) {
 
 // Explicit operator action required — never inferred from a repo being present.
 export function authorizeWhitebox(engagement, { operator, reason } = {}) {
-  if (!operator) throw new WorkspaceError("operator-required", "whitebox authorization requires an explicit operator identity");
+  if (!operator) throw new WorkspaceError("operator-required", "a autorização whitebox exige uma identidade de operador explícita");
   const engDir = engagement.dir;
   const m = readManifest(engDir);
-  if (!m) throw new WorkspaceError("not-managed", "cannot authorize whitebox on a non-managed engagement");
-  if (m.modality !== "whitebox") throw new WorkspaceError("modality-mismatch", "set modality=whitebox before authorizing");
+  if (!m) throw new WorkspaceError("not-managed", "não é possível autorizar whitebox num engagement não gerenciado");
+  if (m.modality !== "whitebox") throw new WorkspaceError("modality-mismatch", "defina modality=whitebox antes de autorizar");
   fs.mkdirSync(path.join(engDir, WHITEBOX_DIR), { recursive: true });
   m.whitebox.authorized = true;
   m.whitebox.grants.push({ operator, reason: reason || "", at: new Date().toISOString(), action: "authorize" });
@@ -216,7 +216,7 @@ export function authorizeWhitebox(engagement, { operator, reason } = {}) {
 export function revokeWhitebox(engagement, { operator } = {}) {
   const engDir = engagement.dir;
   const m = readManifest(engDir);
-  if (!m) throw new WorkspaceError("not-managed", "cannot revoke on a non-managed engagement");
+  if (!m) throw new WorkspaceError("not-managed", "não é possível revogar num engagement não gerenciado");
   m.whitebox.authorized = false;
   m.whitebox.grants.push({ operator: operator || "unknown", at: new Date().toISOString(), action: "revoke" });
   writeManifest(engDir, m);
@@ -266,7 +266,7 @@ export function confineWithin(baseDir, candidate = null, { ensureBase = false, e
   const finalReal = realpathLenient(abs);
   const rel = path.relative(baseReal, finalReal);
   if (rel === ".." || rel.startsWith(".." + path.sep) || path.isAbsolute(rel)) {
-    throw new WorkspaceError("path-escape", `path escapes base dir (symlink-resolved): ${candidate}`);
+    throw new WorkspaceError("path-escape", `caminho escapa do dir base (symlink resolvido): ${candidate}`);
   }
   if (ensure) fs.mkdirSync(finalReal, { recursive: true });
   return finalReal;
@@ -318,13 +318,13 @@ export function resolveProjectId(engagement, { envProjectId = null } = {}) {
 export function associateCaidoProject(engagement, { projectId, projectName = null, operator = null, force = false } = {}) {
   const engDir = engagement.dir;
   const m = readManifest(engDir);
-  if (!m) throw new WorkspaceError("not-managed", "cannot associate a Caido project on a non-managed engagement (run init first)");
+  if (!m) throw new WorkspaceError("not-managed", "não é possível associar um projeto Caido num engagement não gerenciado (rode init primeiro)");
   const id = projectId == null ? "" : String(projectId).trim();
-  if (!id) throw new WorkspaceError("bad-params", "projectId is required to associate a Caido project");
+  if (!id) throw new WorkspaceError("bad-params", "projectId é obrigatório para associar um projeto Caido");
   const cur = m.caido && m.caido.projectId ? String(m.caido.projectId) : null;
   if (cur && cur !== id && !force) {
     throw new WorkspaceError("project-already-associated",
-      `engagement already bound to project ${cur}; pass force to rebind to ${id} (refusing silent cross-project rebind)`);
+      `engagement já vinculado ao projeto ${cur}; passe force para revincular a ${id} (recusando revínculo silencioso entre projetos)`);
   }
   m.caido = { ...(m.caido || {}), projectId: id, projectName: projectName || (m.caido && m.caido.projectName) || null };
   writeManifest(engDir, m);
@@ -402,7 +402,7 @@ export function resolveSessionId({ env = process.env, cwd = process.cwd() } = {}
   if (env.SA_SESSION_ID) {
     const raw = String(env.SA_SESSION_ID);
     let safe; try { safe = sanitizeName(raw).slice(0, 64); } // bounded: it names a file
-    catch { throw new WorkspaceError("bad-name", "SA_SESSION_ID has no usable characters: use letters, digits or dashes"); }
+    catch { throw new WorkspaceError("bad-name", "SA_SESSION_ID não tem caracteres utilizáveis: use letras, dígitos ou traços"); }
     // Distinct ids must stay distinct after sanitizing, and an id can't take the form of a derived session (prj-<hash>).
     const id = safe === raw && !/(^|--)(prj|repo)-/.test(raw) ? safe : `${safe}-${shortHash(raw)}`;
     if (ctx.kind !== "none") return `${id}--${projectKey(ctx.dir)}`;
@@ -415,15 +415,15 @@ export function resolveSessionId({ env = process.env, cwd = process.cwd() } = {}
 // Actionable refusal for a null session. Names no engagement: without context we cannot tell whose they are.
 export function noContextHelp({ env = process.env, cwd = process.cwd() } = {}) {
   const ctx = resolveProjectContext({ env, cwd });
-  const why = ctx.kind === "invalid-marker" ? `the activation marker in ${ctx.dir} is unreadable or invalid (see tools/activation/cli.mjs status --project ${ctx.dir}; repair with deactivate --project ${ctx.dir} --repair)`
-    : ctx.strandedFrom ? `this process is physically at the harness root, but its PWD is in the activated project ${ctx.strandedFrom} (a working directory like <project>/tools/.. does this)`
-    : env.SA_SESSION_ID && inLinkedHarnessDir(cwd) ? `${cwd} is inside the harness, where the linked dirs of every project land, so SA_SESSION_ID can't tell them apart here`
-    : `${cwd} is not an activated project`;
-  return `no unambiguous project context: ${why}. Run from the activated project's root or the harness root, activate this one (tools/activation/cli.mjs activate --project <dir> --runtime <r>), or set SA_SESSION_ID for automation; commands that read an engagement also take --name <n>`;
+  const why = ctx.kind === "invalid-marker" ? `o marker de ativação em ${ctx.dir} está ilegível ou inválido (veja tools/activation/cli.mjs status --project ${ctx.dir}; repare com deactivate --project ${ctx.dir} --repair)`
+    : ctx.strandedFrom ? `este processo está fisicamente na raiz do harness, mas seu PWD está no projeto ativado ${ctx.strandedFrom} (um diretório de trabalho como <project>/tools/.. causa isso)`
+    : env.SA_SESSION_ID && inLinkedHarnessDir(cwd) ? `${cwd} está dentro do harness, onde caem os dirs linkados de todo projeto, então SA_SESSION_ID não consegue distingui-los aqui`
+    : `${cwd} não é um projeto ativado`;
+  return `sem contexto de projeto inequívoco: ${why}. Rode a partir da raiz do projeto ativado ou da raiz do harness, ative este (tools/activation/cli.mjs activate --project <dir> --runtime <r>), ou defina SA_SESSION_ID para automação; comandos que leem um engagement também aceitam --name <n>`;
 }
 
 function activePointerPath(root, sessionId) {
-  if (!sessionId) throw new WorkspaceError("no-session-context", "no session: a selection needs an activated project, the central harness or SA_SESSION_ID");
+  if (!sessionId) throw new WorkspaceError("no-session-context", "sem sessão: uma seleção precisa de um projeto ativado, o harness central ou SA_SESSION_ID");
   return path.join(root, STATE_ROOT_DIR, `active-${sanitizeName(String(sessionId))}.json`);
 }
 function readActivePointer(root, sessionId) {
@@ -440,7 +440,7 @@ function pointerExists(root, sessionId) {
 export function assertRootOutsideHarness(root) {
   const H = realpathLenient(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".."));
   const r = realpathLenient(path.resolve(root));
-  if ((r === H || r.startsWith(H + path.sep)) && !(r === path.join(H, "engagements") || r.startsWith(path.join(H, "engagements") + path.sep))) throw new WorkspaceError("root-inside-harness", `SA_ENGAGEMENT_ROOT resolves inside the central harness: ${r}`);
+  if ((r === H || r.startsWith(H + path.sep)) && !(r === path.join(H, "engagements") || r.startsWith(path.join(H, "engagements") + path.sep))) throw new WorkspaceError("root-inside-harness", `SA_ENGAGEMENT_ROOT resolve dentro do harness central: ${r}`);
   return root;
 }
 
@@ -457,8 +457,8 @@ export function listEngagements(root) {
 // throws not-found if absent — never fuzzy). Reports whether this was a SWITCH, so the
 // caller can require a clean session (it does NOT purge any already-loaded LLM history).
 export function setActiveEngagement({ root, name, sessionId = null, operator = null } = {}) {
-  if (!root) throw new WorkspaceError("bad-params", "root (SA_ENGAGEMENT_ROOT) required");
-  if (!name) throw new WorkspaceError("bad-params", "name required to select an engagement");
+  if (!root) throw new WorkspaceError("bad-params", "root (SA_ENGAGEMENT_ROOT) obrigatório");
+  if (!name) throw new WorkspaceError("bad-params", "name obrigatório para selecionar um engagement");
   const p = activePointerPath(root, sessionId); // refuses before touching anything when there is no session
   const sel = selectEngagement({ root, name }); // validates EXACT existence
   const prev = readActivePointer(root, sessionId);
@@ -472,14 +472,14 @@ export function setActiveEngagement({ root, name, sessionId = null, operator = n
 // For a refused SA_ENGAGEMENT: { kind: "mismatch" | "stale" | "unselected", override, selected }. "unselected" is a bound context with no selection.
 export function engagementConflictHelp({ kind = "mismatch", override, selected }) {
   const name = cleanForDisplay(override);
-  if (kind === "unselected") return `SA_ENGAGEMENT=${name} is set, but this context belongs to a project and nothing was selected in it, so the variable selects nothing here: it could be left over from another client. To work on '${name}' here: use --name ${name}, or pass --name ${name} to one command (with an invalid marker, repair it first). If it is left over: unset it`;
+  if (kind === "unselected") return `SA_ENGAGEMENT=${name} está definido, mas este contexto pertence a um projeto e nada foi selecionado nele, então a variável não seleciona nada aqui: pode ser resquício de outro cliente. Para trabalhar em '${name}' aqui: use --name ${name}, ou passe --name ${name} a um comando (com um marker inválido, repare-o primeiro). Se for resquício: remova-o (unset)`;
   const shown = cleanForDisplay(selected);
-  if (kind === "stale") return `SA_ENGAGEMENT=${name} is set, but this context's selection ${selected ? `'${shown}' no longer exists` : "can't be read"}, so nothing is selected. To work on '${name}' here: use --name ${name}, or pass --name ${name} to one command. If it is left over: unset it`;
-  return `SA_ENGAGEMENT=${name} conflicts with '${shown}', the engagement selected for this context, and nothing was done. To keep '${shown}': unset SA_ENGAGEMENT (and remove it from the central .env if it is there). To work on '${name}' here: use --name ${name}. One command can also pass --name <n>`;
+  if (kind === "stale") return `SA_ENGAGEMENT=${name} está definido, mas a seleção deste contexto ${selected ? `'${shown}' não existe mais` : "não pode ser lida"}, então nada está selecionado. Para trabalhar em '${name}' aqui: use --name ${name}, ou passe --name ${name} a um comando. Se for resquício: remova-o (unset)`;
+  return `SA_ENGAGEMENT=${name} conflita com '${shown}', o engagement selecionado para este contexto, e nada foi feito. Para manter '${shown}': remova SA_ENGAGEMENT (unset) (e tire-o do .env central se estiver lá). Para trabalhar em '${name}' aqui: use --name ${name}. Um comando também pode passar --name <n>`;
 }
 // For an override with no selection behind it: a leftover export looks exactly like a deliberate one, so say where it came from.
 export function engagementOverrideNote(name) {
-  return `note: engagement '${cleanForDisplay(name)}' comes from SA_ENGAGEMENT in the environment, not from a selection made here. If that export is left over from another client, unset it.`;
+  return `nota: o engagement '${cleanForDisplay(name)}' vem de SA_ENGAGEMENT no ambiente, não de uma seleção feita aqui. Se esse export for resquício de outro cliente, remova-o (unset).`;
 }
 
 export function clearActiveEngagement({ root, sessionId = null } = {}) {
@@ -538,11 +538,11 @@ export function getActiveEngagement({ root = null, env = process.env, sessionId 
 export function selectEngagement({ root = null, name = null, dir = null, envProjectId = null } = {}) {
   let engDir = dir;
   if (!engDir) {
-    if (!root) throw new WorkspaceError("bad-params", "selectEngagement needs (root + name) or dir");
-    if (!name) throw new WorkspaceError("no-active-engagement", "no engagement selected (use --name <n>, or pass a name)");
+    if (!root) throw new WorkspaceError("bad-params", "selectEngagement precisa de (root + name) ou dir");
+    if (!name) throw new WorkspaceError("no-active-engagement", "nenhum engagement selecionado (use --name <n>, ou passe um nome)");
     engDir = path.join(root, sanitizeName(name));
   }
-  if (detectWorkspace(engDir) === "empty") throw new WorkspaceError("not-found", `no engagement at ${engDir}`);
+  if (detectWorkspace(engDir) === "empty") throw new WorkspaceError("not-found", `nenhum engagement em ${engDir}`);
   const eng = loadEngagement({ dir: engDir });
   const scopePath = path.join(engDir, "scope.md");
   const scopePresent = fs.existsSync(scopePath);
@@ -722,10 +722,10 @@ function engTemplates(name) {
 // Returns a report of what was created / already present / self-healed. Throws
 // WorkspaceError("bad-scope") on an existing-but-invalid scope.md (controlled failure).
 export function bootstrapEngagement(engagement, { runtime = "claude", operator = null } = {}) {
-  if (!["claude", "claude-code", "agents", "antigravity", "pi", "both"].includes(runtime)) throw new WorkspaceError("bad-runtime", `unknown runtime '${runtime}' (valid: claude|claude-code|agents|antigravity|pi|both)`);
+  if (!["claude", "claude-code", "agents", "antigravity", "pi", "both"].includes(runtime)) throw new WorkspaceError("bad-runtime", `runtime desconhecido '${runtime}' (válidos: claude|claude-code|agents|antigravity|pi|both)`);
   const engDir = engagement && engagement.dir;
   if (!engDir || detectWorkspace(engDir) === "empty") {
-    throw new WorkspaceError("not-found", "bootstrap requires an existing engagement (run init first)");
+    throw new WorkspaceError("not-found", "bootstrap exige um engagement existente (rode init primeiro)");
   }
   const m = readManifest(engDir);
   const name = (m && m.name) || engagement.name || path.basename(engDir);
@@ -736,7 +736,7 @@ export function bootstrapEngagement(engagement, { runtime = "claude", operator =
   const scopePresent = fs.existsSync(scopePath);
   if (scopePresent) {
     const v = validateScope(scopePath);
-    if (!v.ok) throw new WorkspaceError("bad-scope", `invalid scope.md: ${v.errors.join("; ")} (fix it or remove it, then re-run bootstrap)`);
+    if (!v.ok) throw new WorkspaceError("bad-scope", `scope.md inválido: ${v.errors.join("; ")} (corrija-o ou remova-o, depois rode bootstrap de novo)`);
   }
 
   const report = { dir: engDir, name, dirsCreated: [], created: [], present: [], selfHealed: [],

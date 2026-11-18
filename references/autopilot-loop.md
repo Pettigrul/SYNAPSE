@@ -63,5 +63,7 @@ permitidas pelo contexto e que **não** exigem aprovação adicional podem ser *
 Operações que exigem aprovação continuam exigindo **aprovação válida e específica** para **aquela** ação, com o
 contexto e os limites correspondentes — **sem** aprovação global, **sem** reutilizar uma autorização específica
 para operação distinta, **sem** contornar bloqueios por shell/browser/outra capability. O LLM **não** se
-autoriza; uma string/booleano do agente **não** é autorização. (Autopilot real ponta-a-ponta ainda não é
-validado em runtime — ver a matriz de readiness e `docs/architecture-review/40-s3-operational-autopilot.md`.)
+autoriza; uma string/booleano do agente **não** é autorização. (Status honesto: Autopilot ponta-a-ponta em
+**alvo real** ainda não foi validado em runtime — exercitado só em lab sintético; ver a matriz de readiness e
+`docs/architecture-review/40-s3-operational-autopilot.md`. Isso **não** reduz o encadeamento do trabalho Class R
+já permitido nesta sessão: a limitação é sobre validação em alvo real, não sobre a continuidade do loop.)

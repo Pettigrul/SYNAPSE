@@ -99,11 +99,11 @@ await t("outside any project: never, even when asked", async () => {
 await t("central harness: the selector in its own .env selects there, and bootstrap follows it; the same .env selects nothing in a project", async () => {
   const root = fresh("root-central"), env = { SA_ENGAGEMENT_ROOT: root }, W = "tools/workspace/cli.mjs";
   assert.equal((await run(W, ["init", "--name", "from-central-env"], TMP, env)).code, 0);
-  const a = await run(W, ["active"], H, env); assert.match(a.out, /active: from-central-env/); assert.match(a.err, /central \.env|SA_ENGAGEMENT/);
+  const a = await run(W, ["active"], H, env); assert.match(a.out, /ativo: from-central-env/); assert.match(a.err, /central \.env|SA_ENGAGEMENT/);
   assert.equal((await run(W, ["bootstrap", "--runtime", "agents"], H, env)).code, 0);
   assert.ok(fs.existsSync(path.join(root, "from-central-env", "toDoList.md")));
   const p = fresh("prj-central"); assert.equal((await run("tools/activation/cli.mjs", ["activate", "--project", p], TMP)).code, 0);
-  assert.match((await run(W, ["active"], p, env)).out, /no active engagement/);
+  assert.match((await run(W, ["active"], p, env)).out, /nenhum engagement ativo/);
 });
 await t("central harness: selectors from its own .env keep working, token only on demand", async () => {
   const r = await probe(H); assert.equal(r.has.CAIDO_TOKEN, false); assert.equal(r.has.SA_ENGAGEMENT, true); assert.equal(r.has.CAIDO_PROJECT_ID, true);
@@ -137,7 +137,7 @@ await t("real CLIs: preflight holds the token only where the context allows it",
   assert.equal((await held(PCLI, ["preflight"], H)).token, true);
 });
 await t("preflight at the harness root keeps seeing the Caido instance config", async () => {
-  assert.match((await run(PCLI, ["preflight", "--profile", "caido-native"], H)).out, /baseUrl\/token configured/);
+  assert.match((await run(PCLI, ["preflight", "--profile", "caido-native"], H)).out, /baseUrl\/token configurados/);
 });
 await t("a harness subdirectory is not the harness: a project's linked dir gets nothing", async () => {
   const p = await project("--caido");
@@ -155,7 +155,7 @@ await t("a marker planted in a repository grants no token, alone or under a proj
   const under = path.join(await project(), "vendor", "evil"); fs.mkdirSync(under, { recursive: true }); fs.writeFileSync(path.join(under, ".hackbot-activation.json"), planted);
   assert.equal((await probe(under, '["caido"]')).has.CAIDO_TOKEN, false, "under a project");
   hits = []; const r = await run(WCLI, ["projects"], alone); noLeak(r); assert.equal(r.code, 2); assert.deepEqual(hits, []);
-  const s = await run(ACLI, ["status", "--project", alone], TMP); assert.match(s.out, /healthy: false/);
+  const s = await run(ACLI, ["status", "--project", alone], TMP); assert.match(s.out, /saudável: false/);
 });
 await t("a marker naming this harness grants no token when its links aren't intact", async () => {
   const p = await project("--caido"); fs.unlinkSync(path.join(p, "tools"));
@@ -180,14 +180,14 @@ await t("forged marker: absolute harness path, real links and caido:true grant n
   const p = forged(); hits = [];
   assert.equal((await probe(p, '["caido"]')).has.CAIDO_TOKEN, false);
   const r = await run(WCLI, ["projects"], p); noLeak(r);
-  assert.equal(r.code, 2); assert.match(r.err, /no Caido opt-in/); assert.deepEqual(hits, []);
+  assert.equal(r.code, 2); assert.match(r.err, /não tem opt-in do Caido/); assert.deepEqual(hits, []);
   const s = await run(ACLI, ["status", "--project", p], TMP);
-  assert.match(s.out, /healthy: true/); assert.match(s.out, /caido opt-in: false/); assert.match(s.out, /no longer honored/); assert.match(s.out, /If you trust this project/);
+  assert.match(s.out, /saudável: true/); assert.match(s.out, /caido opt-in: false/); assert.match(s.out, /não é mais honrado/); assert.match(s.out, /Se você confia neste projeto/);
 });
 await t("transition: re-activating over caido:true doesn't launder it, removes the field and says how to re-grant", async () => {
   const p = forged();
   const r = await run(ACLI, ["activate", "--project", p, "--runtime", "pi"], TMP);
-  assert.equal(r.code, 0, r.err); assert.match(r.out, /no longer honored/); assert.match(r.out, /re-run with --caido/);
+  assert.equal(r.code, 0, r.err); assert.match(r.out, /não é mais honrado/); assert.match(r.out, /rode de novo com --caido/);
   assert.equal((await probe(p, '["caido"]')).has.CAIDO_TOKEN, false);
   assert.ok(!("caido" in JSON.parse(fs.readFileSync(path.join(p, MARKER_NAME), "utf8"))), "the field is gone");
   assert.equal((await run(ACLI, ["activate", "--project", p, "--caido"], TMP)).code, 0);
@@ -208,17 +208,17 @@ await t("absent marker: nothing, even with a recorded opt-in for that path", asy
 });
 await t("copied project: the marker and links come along, the opt-in doesn't", async () => {
   const p = await project("--caido"), c = path.join(TMP, `copy-${++n}`); fs.cpSync(p, c, { recursive: true, verbatimSymlinks: true });
-  const s = await run(ACLI, ["status", "--project", c], TMP); assert.match(s.out, /healthy: true/);
+  const s = await run(ACLI, ["status", "--project", c], TMP); assert.match(s.out, /saudável: true/);
   assert.equal((await probe(c, '["caido"]')).has.CAIDO_TOKEN, false);
   assert.equal((await probe(p, '["caido"]')).has.CAIDO_TOKEN, true, "the original keeps it");
-  const r = await run(WCLI, ["projects"], c); assert.match(r.err, /moved, renamed or copied/); assert.match(r.err, /--caido/); noLeak(r);
+  const r = await run(WCLI, ["projects"], c); assert.match(r.err, /movido, renomeado ou copiado/); assert.match(r.err, /--caido/); noLeak(r);
 });
 await t("renamed project: loses the opt-in, is told how to re-grant, and the old path can be cleaned up", async () => {
   const p = await project("--caido"), moved = `${p}-renamed`; fs.renameSync(p, moved);
   assert.equal((await probe(moved, '["caido"]')).has.CAIDO_TOKEN, false);
-  assert.match((await run(WCLI, ["projects"], moved)).err, /moved, renamed or copied/);
+  assert.match((await run(WCLI, ["projects"], moved)).err, /movido, renomeado ou copiado/);
   const old = await run(ACLI, ["deactivate", "--project", p], TMP);
-  assert.equal(old.code, 0, old.err); assert.match(old.out, /removed the Caido opt-in/);
+  assert.equal(old.code, 0, old.err); assert.match(old.out, /removido o opt-in Caido/);
   assert.ok(!(p in JSON.parse(fs.readFileSync(path.join(H, OPT_INS), "utf8")).projects));
   assert.equal((await run(ACLI, ["deactivate", "--project", p], TMP)).code, 2, "nothing left to do there");
   assert.equal((await run(ACLI, ["activate", "--project", moved, "--caido"], TMP)).code, 0);
@@ -240,14 +240,14 @@ await t("granting through a symlink records the real path: revoking by the real 
 });
 await t("revocation: deactivate drops the opt-in, and a later plain activate doesn't bring it back", async () => {
   const p = await project("--caido");
-  const d = await run(ACLI, ["deactivate", "--project", p], TMP); assert.match(d.out, /caido opt-in: revoked/);
+  const d = await run(ACLI, ["deactivate", "--project", p], TMP); assert.match(d.out, /caido opt-in: revogado/);
   assert.equal((await run(ACLI, ["activate", "--project", p, "--runtime", "pi"], TMP)).code, 0);
   assert.equal((await probe(p, '["caido"]')).has.CAIDO_TOKEN, false);
 });
-await t("--caido with --no-caido contradict: refused, nothing changes", async () => {
+await t("--caido with --no-caido contradizem: refused, nothing changes", async () => {
   const p = fresh("both");
   const r = await run(ACLI, ["activate", "--project", p, "--caido", "--no-caido"], TMP);
-  assert.equal(r.code, 2); assert.match(r.err, /contradict/); assert.deepEqual(fs.readdirSync(p), []);
+  assert.equal(r.code, 2); assert.match(r.err, /contradizem/); assert.deepEqual(fs.readdirSync(p), []);
 });
 const STORE_BAD = [["not JSON", "{ nope"], ["a list", "[]"], ["null", "null"], ["wrong version", '{"version":2,"projects":{}}'], ["projects of the wrong type", '{"version":1,"projects":[]}']];
 await t("opt-in file corrupt or of the wrong type: fails closed with a safe message, no crash, and the file is left as it was", async () => {
@@ -255,8 +255,8 @@ await t("opt-in file corrupt or of the wrong type: fails closed with a safe mess
   for (const [label, text] of STORE_BAD) await withStore(() => fs.writeFileSync(path.join(H, OPT_INS), text), async () => {
     assert.equal((await probe(p, '["caido"]')).has.CAIDO_TOKEN, false, label);
     hits = []; const r = await run(WCLI, ["projects"], p); noLeak(r);
-    assert.equal(r.code, 2, label); assert.match(r.err, /Caido opt-in file .* so no project gets CAIDO_TOKEN/, label); assert.doesNotMatch(r.err, /at file:|SyntaxError|Unexpected token/, label); assert.deepEqual(hits, [], label);
-    const s = await run(ACLI, ["status", "--project", p], TMP); assert.match(s.out, /caido opt-in: false/, label); assert.match(s.out, /Fix it, or move it away/, label);
+    assert.equal(r.code, 2, label); assert.match(r.err, /arquivo de opt-in do Caido .* nenhum projeto recebe CAIDO_TOKEN/, label); assert.doesNotMatch(r.err, /at file:|SyntaxError|Unexpected token/, label); assert.deepEqual(hits, [], label);
+    const s = await run(ACLI, ["status", "--project", p], TMP); assert.match(s.out, /caido opt-in: false/, label); assert.match(s.out, /Corrija-o, ou mova-o/, label);
     assert.equal(fs.readFileSync(path.join(H, OPT_INS), "utf8"), text, label);
   });
 });
@@ -284,9 +284,9 @@ await t("opt-in file unusable: grant and revocation refuse before touching anyth
     assert.equal(g.code, 2); assert.match(g.err, /caido-config-invalid/); assert.deepEqual(fs.readdirSync(p), [], "nothing created");
     assert.equal((await run(ACLI, ["activate", "--project", kept, "--no-caido"], TMP)).code, 2, "a revocation that can't be recorded must not look done");
     const plain = await run(ACLI, ["activate", "--project", kept], TMP);
-    assert.equal(plain.code, 0, plain.err); assert.match(plain.out, /Fix it, or move it away/);
+    assert.equal(plain.code, 0, plain.err); assert.match(plain.out, /Corrija-o, ou mova-o/);
     const d = await run(ACLI, ["deactivate", "--project", kept], TMP);
-    assert.equal(d.code, 0, d.err); assert.match(d.out, /opt-in may remain/); assert.ok(!fs.existsSync(path.join(kept, MARKER_NAME)));
+    assert.equal(d.code, 0, d.err); assert.match(d.out, /pode permanecer/); assert.ok(!fs.existsSync(path.join(kept, MARKER_NAME)));
     assert.equal(fs.readFileSync(f, "utf8"), "{ nope", "the operator's file is not overwritten");
   });
 });
@@ -325,12 +325,12 @@ await t("the adapter's http path holds no token, and a central contexts file wit
 await t("central SA_ENGAGEMENT can't select another client's engagement inside a project", async () => {
   const p = await project();
   const r = await run(WCLI, ["active"], p);
-  assert.match(r.out, /no active engagement/); assert.doesNotMatch(r.all, /from-central-env/); noLeak(r);
+  assert.match(r.out, /nenhum engagement ativo/); assert.doesNotMatch(r.all, /from-central-env/); noLeak(r);
 });
 await t("projects, non-opted project: refused with guidance; the token never reaches the network", async () => {
   const p = await project(); hits = [];
   const r = await run(WCLI, ["projects"], p);
-  assert.equal(r.code, 2); assert.match(r.err, /CAIDO_TOKEN withheld/); assert.match(r.err, /--caido/); noLeak(r);
+  assert.equal(r.code, 2); assert.match(r.err, /CAIDO_TOKEN retido/); assert.match(r.err, /--caido/); noLeak(r);
   assert.deepEqual(hits, []);
 });
 await t("projects, opted-in project: integration keeps working and the token is not printed", async () => {
@@ -364,10 +364,10 @@ await t("opt-in survives re-activation; --no-caido revokes it", async () => {
 await t("doctor and preflight: names withheld keys, never values; preflight marks the token absent", async () => {
   const p = await project();
   const d = await run(PCLI, ["doctor"], p); noLeak(d);
-  assert.match(d.out, /withheld here: .*CAIDO_TOKEN/);
+  assert.match(d.out, /retidas aqui: .*CAIDO_TOKEN/);
   const pf = await run(PCLI, ["preflight", "--profile", "caido-native"], p); noLeak(pf);
-  assert.match(pf.out, /\.env withheld here: .*CAIDO_TOKEN/);
-  assert.doesNotMatch(pf.out, /baseUrl\/token configured/);
+  assert.match(pf.out, /\.env retido aqui: .*CAIDO_TOKEN/);
+  assert.doesNotMatch(pf.out, /baseUrl\/token configurados/);
 });
 await t("envAccess: a corrupt marker grants nothing", async () => {
   const d = fresh("bad"); fs.writeFileSync(path.join(d, ".hackbot-activation.json"), "{ nope");

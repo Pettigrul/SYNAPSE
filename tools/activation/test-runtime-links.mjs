@@ -47,7 +47,7 @@ const assertLinksCentral = (p, rels) => { for (const rel of rels) {
 
 const PI_ONLY = [".pi/settings.json"], AGY_ONLY = [".agents/skills"];
 
-t("no runtime declared: Claude Code links only, none of the Pi/Antigravity discovery points", () => {
+t("no runtime declarado: Claude Code links only, none of the Pi/Antigravity discovery points", () => {
   const p = mk(); activate({ projectDir: p, home: H });
   assert.deepEqual(marker(p).runtimes, ["claude-code"]);
   assertLinksCentral(p, LINKS);
@@ -207,19 +207,19 @@ t("a refused runtime switch changes nothing (conflict leaves the old links in pl
 
 t("--runtime unknown: exit 2, nothing created", () => {
   const p = mk(); const r = cli(["activate", "--project", p, "--runtime", "gemini"]);
-  assert.equal(r.code, 2); assert.match(r.err, /unknown runtime 'gemini'/);
+  assert.equal(r.code, 2); assert.match(r.err, /runtime desconhecido 'gemini'/);
   assert.deepEqual(tree(p), {});
 });
 
 t("--runtime with one bad item in a list: exit 2, nothing created", () => {
   const p = mk(); const r = cli(["activate", "--project", p, "--runtime", "pi,bogus"]);
-  assert.equal(r.code, 2); assert.match(r.err, /unknown runtime 'bogus'/);
+  assert.equal(r.code, 2); assert.match(r.err, /runtime desconhecido 'bogus'/);
   assert.deepEqual(tree(p), {});
 });
 
 t("--runtime with no value: exit 2, nothing created", () => {
   const p = mk(); const r = cli(["activate", "--project", p, "--runtime"]);
-  assert.equal(r.code, 2); assert.match(r.err, /needs a value/);
+  assert.equal(r.code, 2); assert.match(r.err, /precisa de um valor/);
   assert.deepEqual(tree(p), {});
 });
 
@@ -244,7 +244,7 @@ t("activation output tells each runtime how to start, from the marker's runtimes
 for (const args of [["--help"], ["-h"], ["activate", "--help"], ["activate", "-h"], ["activate", "--project", "__P__", "--help"], ["activate", "--project", "__P__", "-h"]]) {
   t(`help never activates: ${args.join(" ").replace("__P__", "<p>")}`, () => {
     const p = mk(); const r = cli(args.map((a) => a === "__P__" ? p : a), p);
-    assert.equal(r.code, 0, r.err); assert.match(r.out, /Usage:/);
+    assert.equal(r.code, 0, r.err); assert.match(r.out, /Uso:/);
     assert.deepEqual(tree(p), {});
   });
 }
@@ -253,7 +253,7 @@ for (const args of [["deactivate", "--help"], ["deactivate", "-h"], ["status", "
   t(`help never deactivates: ${args.join(" ")}`, () => {
     const p = mk(); activate({ projectDir: p, home: H, runtimes: ["pi"] }); const before = tree(p);
     const r = cli(args, p);
-    assert.match(r.out, /Usage:/);
+    assert.match(r.out, /Uso:/);
     assert.deepEqual(tree(p), before);
   });
 }
@@ -276,10 +276,10 @@ for (const [label, base] of [["central", () => H], ["activated project", () => {
   });
 }
 
-t(".agents/skills: tracked relative links only, the 13 skills plus the dispatcher, no copy", () => {
+t(".agents/skills: tracked relative links only, the 14 skills plus the dispatcher, no copy", () => {
   const link = path.join(H, ".agents", "skills");
   const names = skillDirs(link).filter((n) => n !== "security-auditor");
-  assert.equal(names.length, 13, names.join(","));
+  assert.equal(names.length, 14, names.join(","));
   assert.deepEqual(names, skillDirs(path.join(H, ".claude", "skills")), "a skill added to .claude/skills must be linked here too");
   for (const name of names) {
     assert.ok(isLink(path.join(link, name)), `${name} must be a symlink`);
@@ -299,9 +299,9 @@ t("dispatcher in .agents/skills is THE dispatcher: a link to SKILL.md, not a sec
   assert.ok(!fs.existsSync(path.join(H, ".claude", "skills", "security-auditor")), "Claude Code and Pi discovery stay unchanged");
 });
 
-t("activated project: .agents/skills exposes the 13 skills and the dispatcher, through the central harness", () => {
+t("activated project: .agents/skills exposes the 14 skills and the dispatcher, through the central harness", () => {
   const p = mk(); activate({ projectDir: p, home: H, runtimes: ["antigravity"] });
-  assert.equal(skillDirs(path.join(p, ".agents", "skills")).length, 14);
+  assert.equal(skillDirs(path.join(p, ".agents", "skills")).length, 15);
   const d = path.join(p, ".agents", "skills", "security-auditor", "SKILL.md");
   assert.equal(fs.realpathSync(d), fs.realpathSync(path.join(H, "SKILL.md")));
   assert.equal(fs.realpathSync(path.join(p, "SKILL.md")), fs.realpathSync(d), "same file as the project's SKILL.md");
@@ -315,7 +315,7 @@ t("runtime config audit: lists what the project supplies, not our links, and blo
   assert.deepEqual(r.runtimeConfig.map((f) => f.path).sort(), [".agents/hooks.json", ".pi/extensions", "AGENTS.override.md"]);
   assert.equal(r.runtimeConfig.find((f) => f.path === ".agents/hooks.json").kind, "executable");
   const out = cli(["status", "--project", p]);
-  assert.match(out.out, /review before trusting/); assert.match(out.out, /\.pi\/extensions\s+\[executable\]/);
+  assert.match(out.out, /revise antes de confiar/); assert.match(out.out, /\.pi\/extensions\s+\[executable\]/);
   const clean = mk(); assert.deepEqual(activate({ projectDir: clean, home: H, runtimes: ["pi", "antigravity"] }).runtimeConfig, []);
 });
 

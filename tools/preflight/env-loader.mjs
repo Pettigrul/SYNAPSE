@@ -82,8 +82,8 @@ export function envAccess({ need = [], env = process.env, cwd = process.cwd() } 
     if (ctx.kind === "harness") allow.push("CAIDO_TOKEN");
     else if (ctx.kind === "project") {
       const s = statusActivation({ projectDir: ctx.dir, home: projectRoot() });
-      if (s.activated && s.caido && s.healthy) allow.push("CAIDO_TOKEN"); else caidoDenied = s.activated ? caidoGuidance(s) : s.help || "its activation marker is gone";
-    } else caidoDenied = ctx.kind === "invalid-marker" ? statusActivation({ projectDir: ctx.dir, home: projectRoot() }).help : "this directory is neither the harness root nor an opted-in activated project";
+      if (s.activated && s.caido && s.healthy) allow.push("CAIDO_TOKEN"); else caidoDenied = s.activated ? caidoGuidance(s) : s.help || "o marker de ativação sumiu";
+    } else caidoDenied = ctx.kind === "invalid-marker" ? statusActivation({ projectDir: ctx.dir, home: projectRoot() }).help : "este diretório não é a raiz do harness nem um projeto ativado com opt-in";
   }
   return { allow, caidoDenied };
 }

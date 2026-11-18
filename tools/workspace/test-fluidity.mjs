@@ -83,7 +83,7 @@ t("6. optional Preflight checks never cause BLOCKED", () => {
   const r = spawnSync(process.execPath, [PRECLI, "preflight", "--profile", "core-lab"], {
     cwd: REPO, encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, SA_SKIP_ENV_FILE: "1", SA_ENGAGEMENT_ROOT: ROOT } });
   assert.notEqual(r.status, 2, "core-lab must not BLOCK when required deps are present (optionals → DEGRADED)");
-  assert.match(r.stdout, /verdict: (READY|DEGRADED)/);
+  assert.match(r.stdout, /veredito: (READY|DEGRADED)/);
 });
 
 // --- 7. /iniciar-pentest runs bootstrap before any technical step ---
@@ -104,7 +104,7 @@ t("8. contract forbids ending on 'pentest iniciado' / 'posso começar' without a
 // --- 9. Copilot = assisted execution (not consult-only), granting nothing ---
 t("9. Copilot posture is assisted execution; grants nothing", () => {
   const cop = modeEnvelope("copilot");
-  assert.match(cop.posture, /assisted execution/i);
+  assert.match(cop.posture, /execução assistida/i);
   assert.equal(cop.grantsCapabilities, false);
   assert.equal(cop.bypassesGates, false);
   assert.equal(cop.spontaneousActiveOps, false);

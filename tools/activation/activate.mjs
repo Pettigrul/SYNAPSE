@@ -68,7 +68,7 @@ function assertSafeProject(projectDir, home) {
 const safeRel = (r) => typeof r === "string" && r !== "" && !path.isAbsolute(r) && !path.win32.isAbsolute(r) && !r.split(/[\\/]/).includes("..");
 const isMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 function markerProblem(m) {
-  if (!isMap(m)) return "it is not a JSON object";
+  if (!isMap(m)) return "não é um objeto JSON";
   if (typeof m.hackbotHome !== "string" || !m.hackbotHome) return "hackbotHome must be a path";
   if (!Array.isArray(m.links) || !m.links.every(safeRel)) return "links must be a list of paths inside the project";
   if (m.backups !== undefined && !(isMap(m.backups) && Object.entries(m.backups).every(([k, v]) => safeRel(k) && safeRel(v)))) return "backups must map paths inside the project";
@@ -113,11 +113,11 @@ function readOptIns(home) {
   let text;
   try { text = fs.readFileSync(optInsPath(home), "utf8"); }
   catch (e) { return e.code === "ENOENT" ? { projects: {} } : { error: `can't be read (${e.code})` }; }
-  let m; try { m = JSON.parse(text); } catch { return { error: "is not valid JSON" }; }
+  let m; try { m = JSON.parse(text); } catch { return { error: "não é JSON válido" }; }
   if (!isMap(m) || m.version !== 1 || !isMap(m.projects)) return { error: "has an unexpected format" };
   return { projects: m.projects };
 }
-const optInsHelp = (home, why) => `the Caido opt-in file ${optInsPath(home)} ${why}, so no project gets CAIDO_TOKEN from the central .env. Fix it, or move it away and re-run activate --caido per project (without the file there are no opt-ins)`;
+const optInsHelp = (home, why) => `o arquivo de opt-in do Caido ${optInsPath(home)} ${why}, então nenhum projeto recebe CAIDO_TOKEN do .env central. Corrija-o, ou mova-o e rode activate --caido por projeto (sem o arquivo não há opt-ins)`;
 export function caidoOptIn({ home = hackbotHome(), projectDir }) {
   const r = readOptIns(home);
   if (r.error) return { granted: false, error: optInsHelp(home, r.error) };
@@ -138,12 +138,12 @@ function recordOptIn(home, projectDir, grant, operator) {
 }
 // Why this project gets no token, for a denial or `status`. A forged marker can trigger this text and nothing else, so it asks for trust.
 export function caidoGuidance(s) {
-  const grant = `If you trust this project, the operator runs: tools/activation/cli.mjs activate --project ${s.projectDir} --caido`;
+  const grant = `Se você confia neste projeto, o operador roda: tools/activation/cli.mjs activate --project ${s.projectDir} --caido`;
   if (s.caidoError) return s.caidoError;
-  if (s.caidoGranted && !s.healthy) return `project ${s.projectDir} has a Caido opt-in, but its links aren't intact or don't point at this harness (check tools/activation/cli.mjs status); re-run activate there`;
-  if (s.caidoGranted && !s.caido) return `project ${s.projectDir} has a Caido opt-in, but its marker points at another harness; re-run activate there with this harness`;
-  const legacy = s.legacyCaido ? " The caido field in its marker is no longer honored: the decision moved out of the project." : "";
-  return `project ${s.projectDir} has no Caido opt-in for this harness.${legacy} Opt-ins follow the real path, so a moved, renamed or copied project needs a new one. ${grant}`;
+  if (s.caidoGranted && !s.healthy) return `o projeto ${s.projectDir} tem opt-in do Caido, mas os links não estão íntegros ou não apontam para este harness (confira tools/activation/cli.mjs status); rode activate lá de novo`;
+  if (s.caidoGranted && !s.caido) return `o projeto ${s.projectDir} tem opt-in do Caido, mas o marker aponta para outro harness; rode activate lá com este harness`;
+  const legacy = s.legacyCaido ? " O campo caido no marker não é mais honrado: a decisão saiu do projeto." : "";
+  return `o projeto ${s.projectDir} não tem opt-in do Caido para este harness.${legacy} Opt-ins seguem o caminho real, então um projeto movido, renomeado ou copiado precisa de um novo. ${grant}`;
 }
 
 // Project-supplied resources that a runtime loads once the project is trusted (Pi security docs; agy changelog), or

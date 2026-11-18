@@ -17,7 +17,7 @@ loadScopedEnv();
 
 const rootOf = () => process.env.SA_ENGAGEMENT_ROOT || null;
 const sessionOf = () => resolveSessionId();
-function die(msg, code = 2) { console.error(`error: ${cleanForDisplay(msg)}`); process.exit(code); }
+function die(msg, code = 2) { console.error(`erro: ${cleanForDisplay(msg)}`); process.exit(code); }
 
 function resolveActive() {
   const root = rootOf();
@@ -30,64 +30,64 @@ function resolveActive() {
 function printStatus() {
   const { engagement, sel, source, noContext, conflict, unconfirmedOverride } = resolveActive();
   if (!engagement) {
-    console.log(`mode: ${DEFAULT_MODE} (default) — NO active engagement`);
+    console.log(`modo: ${DEFAULT_MODE} (padrão) — NENHUM engagement ativo`);
     if (conflict) console.log(`  ${engagementConflictHelp(conflict)}`);
     if (noContext) console.log(`  ${noContextHelp()}`);
-    console.log(`  mode belongs to an engagement session; select one: node tools/workspace/cli.mjs use --name <n>`);
-    console.log(`  (read-only status works without a selection; mode cannot be SET without one)`);
+    console.log(`  o modo pertence à sessão de um engagement; selecione um: node tools/workspace/cli.mjs use --name <n>`);
+    console.log(`  (status somente-leitura funciona sem seleção; o modo não pode ser DEFINIDO sem uma)`);
     return 0;
   }
   if (unconfirmedOverride) console.error(engagementOverrideNote(engagement.name));
   const m = getMode({ engagement, sessionId: sessionOf() });
-  console.log(`mode: ${m.mode}  (${m.source}${m.stale ? "; previous engagement's mode ignored" : ""})`);
+  console.log(`modo: ${m.mode}  (${m.source}${m.stale ? "; modo do engagement anterior ignorado" : ""})`);
   console.log(`  engagement    ${engagement.name}  (via ${source})`);
-  console.log(`  session       ${sessionOf() || "(none: selected by SA_ENGAGEMENT)"}`);
-  console.log(`  caido project ${sel.caidoProjectId ? `${cleanForDisplay(sel.caidoProjectId)} (${sel.caidoProjectSource})` : "NONE — associate one"}`);
-  console.log(`  scope.md      ${sel.scopePresent ? (sel.scopeValid ? "present & valid" : "present but INVALID") : "ABSENT"}`);
-  console.log(`  evidence dir  ${sel.evidenceDir}`);
+  console.log(`  sessão        ${sessionOf() || "(nenhuma: selecionada por SA_ENGAGEMENT)"}`);
+  console.log(`  projeto caido ${sel.caidoProjectId ? `${cleanForDisplay(sel.caidoProjectId)} (${sel.caidoProjectSource})` : "NENHUM — associe um"}`);
+  console.log(`  scope.md      ${sel.scopePresent ? (sel.scopeValid ? "presente e válido" : "presente mas INVÁLIDO") : "AUSENTE"}`);
+  console.log(`  dir evidências ${sel.evidenceDir}`);
   const e = m.envelope;
-  console.log(`\n  behavior:`);
-  if (e.posture) console.log(`    posture                 ${e.posture}`);
-  console.log(`    autonomous planning     ${e.autonomousPlanning}`);
-  console.log(`    may propose active ops  ${e.mayProposeActiveOps}  (execution ALWAYS needs the Approval Gate)`);
-  console.log(`    spontaneous active ops  ${e.spontaneousActiveOps}  (never)`);
-  console.log(`    grants capabilities     ${e.grantsCapabilities}  (never — set per-investigation by the operator)`);
-  console.log(`    bypasses gates          ${e.bypassesGates}  (never)`);
-  console.log(`    auto Whitebox           ${e.autoWhitebox}  (never)`);
-  console.log(`\n  capabilities (granted PER-INVESTIGATION via the Execution Context, NOT by the mode):`);
+  console.log(`\n  comportamento:`);
+  if (e.posture) console.log(`    postura                 ${e.posture}`);
+  console.log(`    planejamento autônomo   ${e.autonomousPlanning}`);
+  console.log(`    pode propor ops ativas  ${e.mayProposeActiveOps}  (execução SEMPRE exige o Approval Gate)`);
+  console.log(`    ops ativas espontâneas  ${e.spontaneousActiveOps}  (nunca)`);
+  console.log(`    concede capabilities    ${e.grantsCapabilities}  (nunca — definidas por-investigação pelo operador)`);
+  console.log(`    ignora gates            ${e.bypassesGates}  (nunca)`);
+  console.log(`    Whitebox automático     ${e.autoWhitebox}  (nunca)`);
+  console.log(`\n  capabilities (concedidas POR-INVESTIGAÇÃO via o Execution Context, NÃO pelo modo):`);
   console.log(`    ${BRIDGE_CAPABILITIES.join(", ")}`);
-  console.log(`\n  limitations / pending:`);
-  console.log(`    - Autopilot is SUPERVISED only: it may plan/propose toward a bounded objective, but every`);
-  console.log(`      Class A action passes Scope Guard + capabilities + Approval Gate + budget/limits + cancel.`);
-  console.log(`    - Continuous/durable/scheduled autopilot is POST-MVP (not implemented).`);
-  console.log(`    - Real agentic Autopilot: bounded chain validated on Pi with synthetic data only; Antigravity headless BLOCKED by shell permissions; real targets NOT RUN.`);
+  console.log(`\n  limitações / pendências:`);
+  console.log(`    - Autopilot é apenas SUPERVISIONADO: pode planejar/propor rumo a um objetivo delimitado, mas toda`);
+  console.log(`      ação Classe A passa por Scope Guard + capabilities + Approval Gate + budget/limites + cancelamento.`);
+  console.log(`    - Autopilot contínuo/durável/agendado é PÓS-MVP (não implementado).`);
+  console.log(`    - Autopilot agêntico real: cadeia delimitada validada no Pi apenas com dados sintéticos; Antigravity headless BLOQUEADO por permissões de shell; alvos reais NÃO EXECUTADOS.`);
   return 0;
 }
 
 function setActive(mode) {
   const { engagement, noContext, conflict, unconfirmedOverride } = resolveActive();
-  if (conflict) die(`cannot set mode '${mode}': ${engagementConflictHelp(conflict)}`);
-  if (noContext) die(`cannot set mode '${mode}': ${noContextHelp()}`);
+  if (conflict) die(`não é possível definir o modo '${mode}': ${engagementConflictHelp(conflict)}`);
+  if (noContext) die(`não é possível definir o modo '${mode}': ${noContextHelp()}`);
   if (unconfirmedOverride) console.error(engagementOverrideNote(engagement.name));
-  if (!engagement) die(`cannot set mode '${mode}': no active engagement (mode belongs to an engagement session) — run: node tools/workspace/cli.mjs use --name <n>`);
+  if (!engagement) die(`não é possível definir o modo '${mode}': nenhum engagement ativo (o modo pertence à sessão de um engagement) — execute: node tools/workspace/cli.mjs use --name <n>`);
   const r = setMode({ engagement, sessionId: sessionOf(), mode, operator: process.env.USER || null });
-  console.log(`mode set: ${r.mode}${r.switched ? ` (was ${cleanForDisplay(r.previous)})` : ""}  [engagement ${r.engagementId}, session ${sessionOf() || "default"}]`);
+  console.log(`modo definido: ${r.mode}${r.switched ? ` (era ${cleanForDisplay(r.previous)})` : ""}  [engagement ${r.engagementId}, sessão ${sessionOf() || "default"}]`);
   if (mode === "autopilot") {
-    console.log(`\n⚠ Autopilot is SUPERVISED. Selecting it grants NO capability and authorizes NO target.`);
-    console.log(`  Every active operation still requires Scope Guard + Execution Context capabilities + the`);
-    console.log(`  Approval Gate + budget/limits. Blocked operations stay blocked. No continuous/autonomous run.`);
-    console.log(`  This selection started NO operation.`);
+    console.log(`\n⚠ Autopilot é SUPERVISIONADO. Selecioná-lo NÃO concede capability e NÃO autoriza nenhum alvo.`);
+    console.log(`  Toda operação ativa ainda exige Scope Guard + capabilities do Execution Context + o`);
+    console.log(`  Approval Gate + budget/limites. Operações bloqueadas continuam bloqueadas. Sem execução contínua/autônoma.`);
+    console.log(`  Esta seleção NÃO iniciou nenhuma operação.`);
   }
   return 0;
 }
 
 function main() {
   const cmd = process.argv[2] || "status";
-  if (process.argv.includes("--help") || process.argv.includes("-h")) { console.log("Usage: cli.mjs status|copilot|autopilot|clear"); return 0; } // never change mode for --help
+  if (process.argv.includes("--help") || process.argv.includes("-h")) { console.log("Uso: cli.mjs status|copilot|autopilot|clear"); return 0; } // never change mode for --help
   if (cmd === "status") return printStatus();
   if (MODES.includes(cmd)) return setActive(cmd);
-  if (cmd === "clear") { const { engagement, conflict } = resolveActive(); if (conflict) die(engagementConflictHelp(conflict)); if (!engagement) die("no active engagement"); clearMode({ engagement, sessionId: sessionOf() }); console.log(`mode cleared → default (${DEFAULT_MODE})`); return 0; }
-  die(`unknown command: ${cmd} (status|${MODES.join("|")}|clear)`, 3);
+  if (cmd === "clear") { const { engagement, conflict } = resolveActive(); if (conflict) die(engagementConflictHelp(conflict)); if (!engagement) die("nenhum engagement ativo"); clearMode({ engagement, sessionId: sessionOf() }); console.log(`modo limpo → padrão (${DEFAULT_MODE})`); return 0; }
+  die(`comando desconhecido: ${cmd} (status|${MODES.join("|")}|clear)`, 3);
 }
 
 try { process.exit(main()); }

@@ -213,10 +213,10 @@ t("CLI: bootstrap resolves the ACTIVE engagement and reports readiness", () => {
   run(["use", "--name", "theta"], { SA_ENGAGEMENT_ROOT: ROOT, SA_SESSION_ID: "c" });
   const r = run(["bootstrap"], { SA_ENGAGEMENT_ROOT: ROOT, SA_SESSION_ID: "c" });
   assert.equal(r.code, 0);
-  assert.match(r.out, /bootstrap prepared: theta/);
-  assert.match(r.out, /do NOT start recon before this bootstrap/);
+  assert.match(r.out, /bootstrap preparado: theta/);
+  assert.match(r.out, /NÃO inicie recon antes deste bootstrap/);
   // Honesty: a fresh engagement has NO real tasks — commented template examples must not be counted.
-  assert.match(r.out, /state \(resume\) open tasks=0, @user tasks=0, active gadgets=0, queued leads=0/);
+  assert.match(r.out, /estado \(resume\) tarefas abertas=0, tarefas @user=0, gadgets ativos=0, leads na fila=0/);
 });
 
 try { fs.rmSync(ROOT, { recursive: true, force: true }); } catch { /* ignore */ }

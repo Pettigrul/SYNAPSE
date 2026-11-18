@@ -35,28 +35,28 @@ console.log("Engagement isolation\n");
 const PA = project(), PB = project(["antigravity"]);
 t("activated project: selection works and stays in that project", () => {
   assert.equal(run(WCLI, ["use", "--name", "client-a"], PA).code, 0);
-  assert.match(run(WCLI, ["active"], PA).out, /active: client-a/);
+  assert.match(run(WCLI, ["active"], PA).out, /ativo: client-a/);
   assert.equal(run(WCLI, ["use", "--name", "client-b"], PB).code, 0);
-  assert.match(run(WCLI, ["active"], PB).out, /active: client-b/);
-  assert.match(run(WCLI, ["active"], PA).out, /active: client-a/);
+  assert.match(run(WCLI, ["active"], PB).out, /ativo: client-b/);
+  assert.match(run(WCLI, ["active"], PA).out, /ativo: client-a/);
 });
 t("activated project: a subdirectory resolves to the same project", () => {
   const sub = path.join(PA, "deep", "er"); fs.mkdirSync(sub, { recursive: true });
-  assert.match(run(WCLI, ["active"], sub).out, /active: client-a/);
+  assert.match(run(WCLI, ["active"], sub).out, /ativo: client-a/);
 });
 t("nested project: the nearest marker wins, never the parent's selection", () => {
   const inner = path.join(PA, "vendor", "other-client"); fs.mkdirSync(inner, { recursive: true });
   activate({ projectDir: inner, home: H, runtimes: ["pi"] });
-  assert.match(run(WCLI, ["active"], inner).out, /no active engagement/);
+  assert.match(run(WCLI, ["active"], inner).out, /nenhum engagement ativo/);
   assert.equal(run(WCLI, ["use", "--name", "client-c"], inner).code, 0);
-  assert.match(run(WCLI, ["active"], PA).out, /active: client-a/);
+  assert.match(run(WCLI, ["active"], PA).out, /ativo: client-a/);
 });
 
 // ---- projeto não ativado ----
 t("non-activated dir sees no selection, even with other projects selected on the root", () => {
   const plain = fresh("plain");
   const r = run(WCLI, ["active"], plain);
-  assert.equal(r.code, 2); assert.match(r.err, /no unambiguous project context/);
+  assert.equal(r.code, 2); assert.match(r.err, /sem contexto de projeto inequívoco/);
   assert.doesNotMatch(r.all, /client-a|client-b/, "must not name another client's engagement");
 });
 t("non-activated dir: use and clear refuse and write nothing", () => {
@@ -64,7 +64,7 @@ t("non-activated dir: use and clear refuse and write nothing", () => {
   const plain = fresh("plain");
   for (const args of [["use", "--name", "client-a"], ["clear"], ["use"]]) {
     const r = run(WCLI, args, plain, {}, root);
-    assert.equal(r.code, 2, args.join(" ")); assert.match(r.err, /no unambiguous project context/);
+    assert.equal(r.code, 2, args.join(" ")); assert.match(r.err, /sem contexto de projeto inequívoco/);
   }
   assert.deepEqual(pointers(root), [], "no pointer written");
 });
@@ -72,14 +72,14 @@ t("non-activated dir: commands needing the active engagement refuse, without lis
   const plain = fresh("plain");
   for (const c of ["next", "bootstrap", "show", "select"]) {
     const r = run(WCLI, [c], plain);
-    assert.equal(r.code, 2, c); assert.match(r.err, /no unambiguous project context/, c);
+    assert.equal(r.code, 2, c); assert.match(r.err, /sem contexto de projeto inequívoco/, c);
     assert.doesNotMatch(r.all, /client-[abc]/, c);
   }
 });
 t("non-activated dir: mode can't be set and status says why", () => {
   const plain = fresh("plain");
   assert.equal(run(MCLI, ["autopilot"], plain).code, 2);
-  assert.match(run(MCLI, ["status"], plain).out, /no unambiguous project context/);
+  assert.match(run(MCLI, ["status"], plain).out, /sem contexto de projeto inequívoco/);
 });
 t("a legacy default pointer (active.json) is ignored and left in place", () => {
   const root = fresh("root-l"); initEngagement({ root, name: "client-a" });
@@ -88,7 +88,7 @@ t("a legacy default pointer (active.json) is ignored and left in place", () => {
   fs.writeFileSync(legacy, JSON.stringify({ name: "client-a" }));
   const plain = fresh("plain");
   assert.equal(run(WCLI, ["active"], plain, {}, root).code, 2);
-  assert.match(run(WCLI, ["active"], project(), {}, root).out, /no active engagement/);
+  assert.match(run(WCLI, ["active"], project(), {}, root).out, /nenhum engagement ativo/);
   assert.equal(run(WCLI, ["clear"], plain, {}, root).code, 2);
   assert.ok(fs.existsSync(legacy));
 });
@@ -98,16 +98,16 @@ t("a corrupt marker fails closed: never walks up to a parent project's selection
   assert.equal(resolveProjectContext({ cwd: inner, env: {} }).kind, "invalid-marker");
   assert.equal(resolveSessionId({ cwd: inner, env: {} }), null);
   const r = run(WCLI, ["active"], inner);
-  assert.equal(r.code, 2); assert.match(r.err, /marker .*unreadable/);
+  assert.equal(r.code, 2); assert.match(r.err, /marker .*ilegível/);
 });
 t("doctor and preflight run without context and report no selection", () => {
   const plain = fresh("plain");
   const pf = run(PCLI, ["preflight"], plain);
   assert.ok([0, 1, 2].includes(pf.code)); assert.doesNotMatch(pf.out, /client-[abc]/);
   const d = run(PCLI, ["doctor"], plain);
-  assert.equal(d.code, 0); assert.match(d.out, /sessionContext\s+none; session \(none\)/);
+  assert.equal(d.code, 0); assert.match(d.out, /sessionContext\s+none; sessão \(nenhuma\)/);
   assert.doesNotMatch(d.out, /activeEngagement\s+client-/);
-  assert.match(d.out, /No project context here/);
+  assert.match(d.out, /Sem contexto de projeto aqui/);
 });
 
 // ---- harness central ----
@@ -121,8 +121,8 @@ t("a very long SA_SESSION_ID still selects: it names a file, so it is bounded an
   const root = fresh("root-long"); initEngagement({ root, name: "client-a" });
   const env = { SA_SESSION_ID: "x".repeat(400) }, plain = fresh("plain");
   assert.equal(run(WCLI, ["use", "--name", "client-a"], plain, env, root).code, 0);
-  assert.match(run(WCLI, ["active"], plain, env, root).out, /active: client-a/);
-  assert.match(run(WCLI, ["active"], plain, { SA_SESSION_ID: "x".repeat(399) }, root).out, /no active engagement/);
+  assert.match(run(WCLI, ["active"], plain, env, root).out, /ativo: client-a/);
+  assert.match(run(WCLI, ["active"], plain, { SA_SESSION_ID: "x".repeat(399) }, root).out, /nenhum engagement ativo/);
 });
 t("explicit SA_SESSION_ID under a corrupt marker stays bound to that directory", () => {
   const d = fresh("bad"); fs.writeFileSync(path.join(d, MARKER), "{ not json");
@@ -141,9 +141,9 @@ t("process started inside a project's linked dir, without a logical PWD: fails c
   assert.equal(run(WCLI, ["use", "--name", "client-a"], linked, {}, root).code, 2);
   assert.equal(run(WCLI, ["bootstrap"], linked, {}, root).code, 2);
   assert.ok(!fs.existsSync(path.join(root, "client-x", "1-Reports")), "bootstrap must not touch the harness's selection");
-  assert.match(run(WCLI, ["active"], H, {}, root).out, /active: client-x/, "the harness pointer is unchanged");
+  assert.match(run(WCLI, ["active"], H, {}, root).out, /ativo: client-x/, "the harness pointer is unchanged");
   // with the shell's logical PWD (cd tools), the project is still found
-  assert.match(run(WCLI, ["active"], linked, { PWD: linked }, root).out, /active: client-a/);
+  assert.match(run(WCLI, ["active"], linked, { PWD: linked }, root).out, /ativo: client-a/);
 });
 t("a nested repository inside an activated project doesn't inherit its selection", () => {
   const repo = path.join(PA, "client-b-repo", "src"); fs.mkdirSync(repo, { recursive: true }); fs.mkdirSync(path.join(PA, "client-b-repo", ".git"));
@@ -200,8 +200,8 @@ t("central harness has its own session, separate from every project", () => {
   assert.equal(resolveSessionId({ cwd: path.join(H, "docs"), env: {} }), null, "only its root counts");
   const root = fresh("root-h"); initEngagement({ root, name: "client-a" });
   assert.equal(run(WCLI, ["use", "--name", "client-a"], H, {}, root).code, 0);
-  assert.match(run(WCLI, ["active"], H, {}, root).out, /active: client-a/);
-  assert.match(run(WCLI, ["active"], project(), {}, root).out, /no active engagement/);
+  assert.match(run(WCLI, ["active"], H, {}, root).out, /ativo: client-a/);
+  assert.match(run(WCLI, ["active"], project(), {}, root).out, /nenhum engagement ativo/);
 });
 
 // ---- seleção explícita ----
@@ -212,7 +212,7 @@ t("--name stays explicit outside a project, and writes only the named engagement
 });
 t("SA_ENGAGEMENT override stays explicit outside a project", () => {
   const plain = fresh("plain");
-  assert.match(run(WCLI, ["active"], plain, { SA_ENGAGEMENT: "client-c" }).out, /active: client-c\s+\(via env\)/);
+  assert.match(run(WCLI, ["active"], plain, { SA_ENGAGEMENT: "client-c" }).out, /ativo: client-c\s+\(via env\)/);
 });
 t("SA_ENGAGEMENT conflicting with this project's selection: refused everywhere, and nothing is written", () => {
   const root = fresh("root-conflict"); for (const c of ["client-a", "client-b"]) initEngagement({ root, name: c });
@@ -220,15 +220,15 @@ t("SA_ENGAGEMENT conflicting with this project's selection: refused everywhere, 
   assert.equal(run(WCLI, ["use", "--name", "client-a"], p, {}, root).code, 0);
   for (const args of [["bootstrap"], ["next"], ["select"], ["show"]]) {
     const r = run(WCLI, args, p, env, root);
-    assert.equal(r.code, 2, args[0]); assert.match(r.err, /SA_ENGAGEMENT=client-b conflicts with 'client-a'/, args[0]);
+    assert.equal(r.code, 2, args[0]); assert.match(r.err, /SA_ENGAGEMENT=client-b conflita com 'client-a'/, args[0]);
   }
-  const rep = run(WCLI, ["active"], p, env, root); assert.equal(rep.code, 0, "active reports"); assert.match(rep.out, /no active engagement: SA_ENGAGEMENT=client-b conflicts with 'client-a'/);
+  const rep = run(WCLI, ["active"], p, env, root); assert.equal(rep.code, 0, "active reports"); assert.match(rep.out, /nenhum engagement ativo: SA_ENGAGEMENT=client-b conflita com 'client-a'/);
   const m = run(MCLI, ["autopilot"], p, env, root);
-  assert.equal(m.code, 2); assert.match(m.err, /conflicts/);
+  assert.equal(m.code, 2); assert.match(m.err, /conflita/);
   assert.ok(!fs.existsSync(path.join(root, "client-b", "1-Reports")), "bootstrap must not write to client-b");
   assert.ok(!fs.existsSync(path.join(root, "client-b", ".hackbot")), "mode must not write to client-b");
-  assert.match(run(MCLI, ["status"], p, env, root).out, /conflicts/);
-  assert.match(run(WCLI, ["list"], p, env, root).out, /conflicts/);
+  assert.match(run(MCLI, ["status"], p, env, root).out, /conflita/);
+  assert.match(run(WCLI, ["list"], p, env, root).out, /conflita/);
   assert.doesNotMatch(run(WCLI, ["list"], p, env, root).out, /^ \*/m, "no engagement marked active");
 });
 t("SA_ENGAGEMENT conflict: --name and use settle it, and an agreeing export is silent", () => {
@@ -237,11 +237,11 @@ t("SA_ENGAGEMENT conflict: --name and use settle it, and an agreeing export is s
   assert.equal(run(WCLI, ["use", "--name", "client-a"], p, {}, root).code, 0);
   assert.equal(JSON.parse(run(WCLI, ["show", "--name", "client-a"], p, env, root).out).name, "client-a");
   const warned = run(WCLI, ["use", "--name", "client-a"], p, env, root);
-  assert.equal(warned.code, 0); assert.match(warned.err, /commands will refuse until you unset it/);
+  assert.equal(warned.code, 0); assert.match(warned.err, /os comandos recusarão até você removê-lo/);
   const u = run(WCLI, ["use", "--name", "client-b"], p, env, root);
   assert.equal(u.code, 0); assert.doesNotMatch(u.err, /refuse/);
   const a = run(WCLI, ["active"], p, env, root);
-  assert.match(a.out, /active: client-b\s+\(via env\)/); assert.equal(a.err, "", "agreeing export needs no note");
+  assert.match(a.out, /ativo: client-b\s+\(via env\)/); assert.equal(a.err, "", "agreeing export needs no note");
 });
 // A leftover export in a bound context used to create files in another client's engagement, with only a note on stderr.
 t("SA_ENGAGEMENT in a bound context with no selection selects nothing: acting commands refuse and write nothing, reporting commands report", () => {
@@ -252,12 +252,12 @@ t("SA_ENGAGEMENT in a bound context with no selection selects nothing: acting co
   for (const cwd of [p, sub, bad, linkMarker, path.join(p, "tools")]) {
     const env = { SA_ENGAGEMENT: "client-c" };
     for (const args of [["bootstrap"], ["next"], ["select"], ["show"]]) {
-      const r = run(WCLI, args, cwd, env, root); assert.equal(r.code, 2, `${args[0]} in ${cwd}`); assert.match(r.err, /selects nothing here/, args[0]); assert.match(r.err, /use --name client-c/, args[0]);
+      const r = run(WCLI, args, cwd, env, root); assert.equal(r.code, 2, `${args[0]} in ${cwd}`); assert.match(r.err, /não seleciona nada aqui/, args[0]); assert.match(r.err, /use --name client-c/, args[0]);
     }
     assert.equal(run(MCLI, ["autopilot"], cwd, env, root).code, 2, cwd);
     assert.ok(!fs.existsSync(path.join(root, "client-c", "1-Reports")), cwd); assert.ok(!fs.existsSync(path.join(root, "client-c", ".hackbot")), cwd);
     for (const [bin, args] of [[WCLI, ["active"]], [WCLI, ["list"]], [MCLI, ["status"]], [PCLI, ["doctor"]]]) {
-      const r = run(bin, args, cwd, env, root); assert.equal(r.code, 0, `${args[0]} in ${cwd}: ${r.err}`); assert.match(r.out, /selects nothing here/, args[0]); assert.doesNotMatch(r.all ?? r.out, /at file:/);
+      const r = run(bin, args, cwd, env, root); assert.equal(r.code, 0, `${args[0]} in ${cwd}: ${r.err}`); assert.match(r.out, /não seleciona nada aqui/, args[0]); assert.doesNotMatch(r.all ?? r.out, /at file:/);
     }
     assert.equal(run(PCLI, ["preflight", "--profile", "caido-native"], cwd, env, root).code, 2, cwd);
   }
@@ -266,11 +266,11 @@ t("SA_ENGAGEMENT in a bound context with no selection selects nothing: acting co
   // In a project, the two ways that are explicit keep working.
   assert.equal(JSON.parse(run(WCLI, ["show", "--name", "client-c"], p, { SA_ENGAGEMENT: "client-c" }, root).out).name, "client-c");
   assert.equal(run(WCLI, ["use", "--name", "client-c"], p, { SA_ENGAGEMENT: "client-c" }, root).code, 0);
-  assert.match(run(WCLI, ["active"], p, { SA_ENGAGEMENT: "client-c" }, root).out, /active: client-c/);
+  assert.match(run(WCLI, ["active"], p, { SA_ENGAGEMENT: "client-c" }, root).out, /ativo: client-c/);
 });
 t("harness root: no project binds it, so SA_ENGAGEMENT still selects, with the note; a pointer there still wins the same way", () => {
   const root = fresh("root-harness"); for (const c of ["client-c", "client-d"]) initEngagement({ root, name: c });
-  const a = run(WCLI, ["active"], H, { SA_ENGAGEMENT: "client-c" }, root); assert.equal(a.code, 0); assert.match(a.out, /active: client-c/); assert.match(a.err, /comes from SA_ENGAGEMENT/);
+  const a = run(WCLI, ["active"], H, { SA_ENGAGEMENT: "client-c" }, root); assert.equal(a.code, 0); assert.match(a.out, /ativo: client-c/); assert.match(a.err, /vem de SA_ENGAGEMENT/);
   assert.equal(run(WCLI, ["use", "--name", "client-d"], H, {}, root).code, 0);
   assert.equal(run(WCLI, ["show"], H, { SA_ENGAGEMENT: "client-c" }, root).code, 2);
 });
@@ -278,9 +278,9 @@ t("SA_ENGAGEMENT with no selection in a plain directory still works, and says wh
   const root = fresh("root-note"); initEngagement({ root, name: "client-c" });
   for (const cwd of [fresh("plain")]) {
     const a = run(WCLI, ["active"], cwd, { SA_ENGAGEMENT: "client-c" }, root);
-    assert.equal(a.code, 0); assert.match(a.out, /via env/); assert.match(a.err, /comes from SA_ENGAGEMENT/);
+    assert.equal(a.code, 0); assert.match(a.out, /via env/); assert.match(a.err, /vem de SA_ENGAGEMENT/);
     const s = run(WCLI, ["show"], cwd, { SA_ENGAGEMENT: "client-c" }, root);
-    assert.equal(JSON.parse(s.out).name, "client-c", "stdout stays parseable"); assert.match(s.err, /comes from SA_ENGAGEMENT/);
+    assert.equal(JSON.parse(s.out).name, "client-c", "stdout stays parseable"); assert.match(s.err, /vem de SA_ENGAGEMENT/);
   }
 });
 t("SA_ENGAGEMENT conflict: a stale or broken pointer is one, no fall-through; the same engagement by another spelling isn't", () => {
@@ -289,8 +289,8 @@ t("SA_ENGAGEMENT conflict: a stale or broken pointer is one, no fall-through; th
   assert.equal(run(WCLI, ["use", "--name", "gone"], p, {}, root).code, 0);
   fs.renameSync(path.join(root, "gone"), path.join(TMP, `gone-${++n}`));
   const env = { SA_ENGAGEMENT: "client-a" };
-  assert.match(run(WCLI, ["active"], p, env, root).out, /no active engagement: .*'gone' no longer exists/);
-  const b = run(WCLI, ["bootstrap"], p, env, root); assert.equal(b.code, 2); assert.match(b.err, /'gone' no longer exists/); assert.match(b.err, /use --name client-a/);
+  assert.match(run(WCLI, ["active"], p, env, root).out, /nenhum engagement ativo: .*'gone' não existe mais/);
+  const b = run(WCLI, ["bootstrap"], p, env, root); assert.equal(b.code, 2); assert.match(b.err, /'gone' não existe mais/); assert.match(b.err, /use --name client-a/);
   assert.ok(!fs.existsSync(path.join(root, "client-a", "1-Reports")));
   assert.equal(run(MCLI, ["autopilot"], p, env, root).code, 2);
   // Stale with explicit session in a plain directory too: the pointer is this session's selection, wherever the command runs.
@@ -300,34 +300,34 @@ t("SA_ENGAGEMENT conflict: a stale or broken pointer is one, no fall-through; th
   fs.renameSync(path.join(root, "gone-too"), path.join(TMP, `gone-${++n}`));
   assert.equal(run(WCLI, ["show"], plain, { ...se, ...env }, root).code, 2);
   assert.equal(run(WCLI, ["use", "--name", "client-a"], p, {}, root).code, 0);
-  assert.match(run(WCLI, ["active"], p, { SA_ENGAGEMENT: "CLIENT-A" }, root).out, /active: client-a/);
+  assert.match(run(WCLI, ["active"], p, { SA_ENGAGEMENT: "CLIENT-A" }, root).out, /ativo: client-a/);
 });
 t("doctor and preflight report the conflict instead of an engagement", () => {
   const root = fresh("root-dr"); for (const c of ["client-a", "client-b"]) initEngagement({ root, name: c });
   const p = project(); assert.equal(run(WCLI, ["use", "--name", "client-a"], p, {}, root).code, 0);
   const d = run(PCLI, ["doctor"], p, { SA_ENGAGEMENT: "client-b" }, root);
-  assert.equal(d.code, 0); assert.match(d.out, /conflicts with 'client-a'/); assert.doesNotMatch(d.out, /activeEngagement\s+client-/);
+  assert.equal(d.code, 0); assert.match(d.out, /conflita com 'client-a'/); assert.doesNotMatch(d.out, /activeEngagement\s+client-/);
   const f = run(PCLI, ["preflight", "--profile", "caido-native"], p, { SA_ENGAGEMENT: "client-b" }, root);
-  assert.equal(f.code, 2); assert.match(f.out, /conflicts with 'client-a'/); assert.doesNotMatch(f.out, /evidence dir.*client-b/);
+  assert.equal(f.code, 2); assert.match(f.out, /conflita com 'client-a'/); assert.doesNotMatch(f.out, /evidence dir.*client-b/);
 });
 t("SA_SESSION_ID: a selection made in a plain directory doesn't reach the harness root, which also gets the central .env", () => {
   const root = fresh("root-hs"); initEngagement({ root, name: "client-a" });
   const env = { SA_SESSION_ID: "same" };
   assert.equal(run(WCLI, ["use", "--name", "client-a"], fresh("plain"), env, root).code, 0);
-  assert.match(run(WCLI, ["active"], H, env, root).out, /no active engagement/);
+  assert.match(run(WCLI, ["active"], H, env, root).out, /nenhum engagement ativo/);
   assert.equal(run(WCLI, ["use", "--name", "client-a"], H, env, root).code, 0);
-  assert.match(run(WCLI, ["active"], H, env, root).out, /active: client-a/, "at the root itself it still works across processes");
+  assert.match(run(WCLI, ["active"], H, env, root).out, /ativo: client-a/, "at the root itself it still works across processes");
 });
 t("SA_SESSION_ID in the linked dirs of two projects, without a logical path: refused, so it can't cross", () => {
   const root = fresh("root-cross"); initEngagement({ root, name: "client-a" });
   const env = { SA_SESSION_ID: "shared" }, a = path.join(project(), "tools"), b = path.join(project(), "tools");
   const u = run(WCLI, ["use", "--name", "client-a"], a, env, root);
-  assert.equal(u.code, 2); assert.match(u.err, /can't tell them apart/);
+  assert.equal(u.code, 2); assert.match(u.err, /não consegue distingui-los/);
   assert.deepEqual(pointers(root), [], "no pointer written");
   assert.doesNotMatch(run(WCLI, ["active"], b, env, root).all, /client-a/);
   assert.equal(run(WCLI, ["use", "--name", "client-a"], a, { ...env, PWD: a }, root).code, 0, "with the shell's logical path it is the project");
-  assert.match(run(WCLI, ["active"], a, { ...env, PWD: a }, root).out, /active: client-a/);
-  assert.match(run(WCLI, ["active"], b, { ...env, PWD: b }, root).out, /no active engagement/);
+  assert.match(run(WCLI, ["active"], a, { ...env, PWD: a }, root).out, /ativo: client-a/);
+  assert.match(run(WCLI, ["active"], b, { ...env, PWD: b }, root).out, /nenhum engagement ativo/);
 });
 t("cwd=<project>/tools/.. with the PWD inherited from the project: not the harness's context", () => {
   const root = fresh("root-up"); initEngagement({ root, name: "client-x" });
@@ -335,11 +335,11 @@ t("cwd=<project>/tools/.. with the PWD inherited from the project: not the harne
   const p = project(), up = `${p}/tools/..`;
   assert.equal(fs.realpathSync.native(up), fs.realpathSync(H), "physically the harness root");
   const r = run(WCLI, ["active"], up, { PWD: p }, root);
-  assert.equal(r.code, 2); assert.match(r.err, /physically at the harness root/); assert.doesNotMatch(r.all, /client-x/);
+  assert.equal(r.code, 2); assert.match(r.err, /fisicamente na raiz do harness/); assert.doesNotMatch(r.all, /client-x/);
   assert.equal(resolveSessionId({ cwd: H, env: { PWD: p, SA_SESSION_ID: "s" } }), null, "an explicit id doesn't rescue it");
   assert.equal(resolveProjectContext({ cwd: H, env: { PWD: fresh("plain") } }).kind, "harness", "a stale PWD outside any project changes nothing");
   assert.equal(resolveProjectContext({ cwd: H, env: { PWD: H } }).kind, "harness");
-  assert.match(run(WCLI, ["active"], up, {}, root).out, /active: client-x/, "declared limit: with PWD scrubbed it can't be told from the harness root");
+  assert.match(run(WCLI, ["active"], up, {}, root).out, /ativo: client-x/, "declared limit: with PWD scrubbed it can't be told from the harness root");
 });
 t("a logical PWD through a planted link doesn't outrank where the process physically is", () => {
   const root = fresh("root-pwd"); for (const c of ["client-a", "client-b"]) initEngagement({ root, name: c });
@@ -347,14 +347,14 @@ t("a logical PWD through a planted link doesn't outrank where the process physic
   assert.equal(run(WCLI, ["use", "--name", "client-a"], pa, {}, root).code, 0);
   assert.equal(run(WCLI, ["use", "--name", "client-b"], pb, {}, root).code, 0);
   fs.mkdirSync(path.join(pb, "sub")); const l = path.join(pa, "lnk"); fs.symlinkSync(path.join(pb, "sub"), l);
-  assert.match(run(WCLI, ["active"], l, { PWD: l }, root).out, /active: client-b/);
+  assert.match(run(WCLI, ["active"], l, { PWD: l }, root).out, /ativo: client-b/);
   const outside = fresh("outside"), o = path.join(pa, "shared"); fs.symlinkSync(outside, o);
   const r = run(WCLI, ["active"], o, { PWD: o }, root);
   assert.equal(r.code, 2); assert.doesNotMatch(r.all, /client-a/, "a link out to a plain directory has no project context");
   fs.mkdirSync(path.join(pa, "real")); const inner = path.join(pa, "inner"); fs.symlinkSync(path.join(pa, "real"), inner);
-  assert.match(run(WCLI, ["active"], inner, { PWD: inner }, root).out, /active: client-a/, "a link inside the project is still the project");
+  assert.match(run(WCLI, ["active"], inner, { PWD: inner }, root).out, /ativo: client-a/, "a link inside the project is still the project");
   const via = path.join(fresh("alias"), "proj"); fs.symlinkSync(pa, via);
-  assert.match(run(WCLI, ["active"], via, { PWD: via }, root).out, /active: client-a/, "a project reached through a link is the same project");
+  assert.match(run(WCLI, ["active"], via, { PWD: via }, root).out, /ativo: client-a/, "a project reached through a link is the same project");
   assert.equal(resolveSessionId({ cwd: via, env: { PWD: via } }), resolveSessionId({ cwd: pa, env: {} }), "keyed by real path");
 });
 t("invalid identifiers: unusable names stop with a message, and none escapes the root", () => {
@@ -368,27 +368,27 @@ t("invalid identifiers: unusable names stop with a message, and none escapes the
   fs.writeFileSync(path.join(path.dirname(root), "outside-marker"), "x");
   for (const name of ["../outside", "../../etc", "/etc/passwd"]) assert.equal(run(WCLI, ["use", "--name", name], p, {}, root).code, 2, name);
   const s = run(WCLI, ["active"], fresh("plain"), { SA_SESSION_ID: "///" }, root);
-  assert.equal(s.code, 2); assert.match(s.err, /SA_SESSION_ID has no usable characters/);
-  assert.match(run(WCLI, ["active"], fresh("plain"), { SA_ENGAGEMENT: "../../etc" }, root).out, /UNRESOLVED/);
-  assert.match(run(WCLI, ["active"], p, { SA_ENGAGEMENT: "../../etc" }, root).out, /selects nothing here/);
+  assert.equal(s.code, 2); assert.match(s.err, /SA_SESSION_ID não tem caracteres utilizáveis/);
+  assert.match(run(WCLI, ["active"], fresh("plain"), { SA_ENGAGEMENT: "../../etc" }, root).out, /NÃO RESOLVIDO/);
+  assert.match(run(WCLI, ["active"], p, { SA_ENGAGEMENT: "../../etc" }, root).out, /não seleciona nada aqui/);
 });
 t("control and bidi characters in SA_ENGAGEMENT never reach the output", () => {
-  const root = fresh("root-ctl"); initEngagement({ root, name: "client-a" }); const nasty = "x\u001b[31mRED\u0007\nactive: client-a\u202e";
+  const root = fresh("root-ctl"); initEngagement({ root, name: "client-a" }); const nasty = "x\u001b[31mRED\u0007\nativo: client-a\u202e";
   const CTL = /[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e]/;
   const p = project(), sel = project(); assert.equal(run(WCLI, ["use", "--name", "client-a"], sel, {}, root).code, 0);
   for (const cwd of [fresh("plain"), p, sel]) for (const [bin, args] of [[WCLI, ["active"]], [WCLI, ["list"]], [WCLI, ["show"]], [WCLI, ["bootstrap"]], [WCLI, ["use", "--name", "client-a"]], [MCLI, ["status"]], [MCLI, ["autopilot"]], [PCLI, ["doctor"]]]) {
     const r = run(bin, args, cwd, { SA_ENGAGEMENT: nasty }, root), all = r.out + r.err;
-    assert.doesNotMatch(all, CTL, `${args[0]} in ${cwd}`); assert.doesNotMatch(all, /^active: client-a\ufffd/m, "no forged line");
-    assert.equal(all.split("\n").filter((l) => /^active: client-a/.test(l) && !l.includes("via")).length, 0, args[0]);
+    assert.doesNotMatch(all, CTL, `${args[0]} in ${cwd}`); assert.doesNotMatch(all, /^ativo: client-a\ufffd/m, "no forged line");
+    assert.equal(all.split("\n").filter((l) => /^ativo: client-a/.test(l) && !l.includes("via")).length, 0, args[0]);
   }
-  assert.match(run(WCLI, ["active"], sel, {}, root).out, /active: client-a/);
+  assert.match(run(WCLI, ["active"], sel, {}, root).out, /ativo: client-a/);
 });
 t("identity is the directory, not the manifest's name: a copied folder selects and acts on itself", () => {
   const root = fresh("root-copy"); initEngagement({ root, name: "client-a" }); fs.cpSync(path.join(root, "client-a"), path.join(root, "client-copy"), { recursive: true });
   const p = project(), plain = fresh("plain");
-  assert.match(run(WCLI, ["use", "--name", "client-copy"], p, {}, root).out, /active engagement set: client-copy/);
+  assert.match(run(WCLI, ["use", "--name", "client-copy"], p, {}, root).out, /engagement ativo definido: client-copy/);
   assert.equal(JSON.parse(run(WCLI, ["show"], p, {}, root).out).dir, path.join(root, "client-copy"));
-  assert.match(run(WCLI, ["active"], p, {}, root).out, /active: client-copy/);
+  assert.match(run(WCLI, ["active"], p, {}, root).out, /ativo: client-copy/);
   assert.equal(run(MCLI, ["autopilot"], p, {}, root).code, 0);
   assert.ok(!fs.existsSync(path.join(root, "client-a", ".hackbot")), "the original is untouched");
   assert.equal(JSON.parse(run(WCLI, ["show"], plain, { SA_ENGAGEMENT: "client-copy" }, root).out).dir, path.join(root, "client-copy"));
@@ -396,11 +396,11 @@ t("identity is the directory, not the manifest's name: a copied folder selects a
 });
 t("a manifest name with control characters never reaches the output", () => {
   const root = fresh("root-mctl"); initEngagement({ root, name: "client-a" }); const f = path.join(root, "client-a", ".engagement.json");
-  fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, "utf8")), name: "x\u001b[31m\nactive: forged" }));
-  const p = project(), BAD = /[\u0000-\u0009\u000b-\u001f]|^active: forged/m;
+  fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, "utf8")), name: "x\u001b[31m\nativo: forged" }));
+  const p = project(), BAD = /[\u0000-\u0009\u000b-\u001f]|^ativo: forged/m;
   const u = run(WCLI, ["use", "--name", "client-a"], p, {}, root); assert.doesNotMatch(u.out + u.err, BAD);
   for (const args of [["active"], ["list"]]) assert.doesNotMatch(run(WCLI, args, p, {}, root).out, BAD, args[0]);
-  assert.match(run(WCLI, ["active"], p, {}, root).out, /active: client-a/);
+  assert.match(run(WCLI, ["active"], p, {}, root).out, /ativo: client-a/);
   assert.doesNotMatch(run(WCLI, ["active"], fresh("plain"), { SA_ENGAGEMENT: "client-a" }, root).out, BAD);
 });
 t("manifest fields can't forge list, use, select, show or status lines", () => {
@@ -418,7 +418,7 @@ t("die cleans the whole message at the CLI: no control characters, no forged lin
 });
 t("mode status with SA_ENGAGEMENT as the selection says so, in current terms", () => {
   const root = fresh("root-word"); initEngagement({ root, name: "client-a" });
-  const r = run(MCLI, ["status"], fresh("plain"), { SA_ENGAGEMENT: "client-a" }, root); assert.match(r.out, /session\s+\(none: selected by SA_ENGAGEMENT\)/); assert.doesNotMatch(r.out, /override/);
+  const r = run(MCLI, ["status"], fresh("plain"), { SA_ENGAGEMENT: "client-a" }, root); assert.match(r.out, /sessão\s+\(nenhuma: selecionada por SA_ENGAGEMENT\)/); assert.doesNotMatch(r.out, /override/);
 });
 t("a nested repository in an activated project: an export selects nothing and writes nothing; --name stays; no selection is inherited", () => {
   const root = fresh("root-nest"); initEngagement({ root, name: "client-c" });
@@ -427,14 +427,14 @@ t("a nested repository in an activated project: an export selects nothing and wr
   const env = { SA_ENGAGEMENT: "client-c" };
   for (const cwd of [nested, deep]) {
     assert.equal(resolveProjectContext({ cwd, env: {} }).kind, "none");
-    const b = run(WCLI, ["bootstrap"], cwd, env, root); assert.equal(b.code, 2); assert.match(b.err, /selects nothing here/);
+    const b = run(WCLI, ["bootstrap"], cwd, env, root); assert.equal(b.code, 2); assert.match(b.err, /não seleciona nada aqui/);
     assert.equal(run(MCLI, ["autopilot"], cwd, env, root).code, 2);
-    assert.match(run(WCLI, ["active"], cwd, env, root).out, /no active engagement: .*selects nothing here/);
+    assert.match(run(WCLI, ["active"], cwd, env, root).out, /nenhum engagement ativo: .*não seleciona nada aqui/);
   }
   assert.ok(!fs.existsSync(path.join(root, "client-c", "1-Reports"))); assert.ok(!fs.existsSync(path.join(root, "client-c", ".hackbot")));
   assert.equal(JSON.parse(run(WCLI, ["show", "--name", "client-c"], nested, env, root).out).name, "client-c");
   const alone = fresh("repo"); fs.mkdirSync(path.join(alone, ".git"));
-  assert.match(run(WCLI, ["active"], alone, env, root).out, /active: client-c/, "a repository outside any project keeps automation");
+  assert.match(run(WCLI, ["active"], alone, env, root).out, /ativo: client-c/, "a repository outside any project keeps automation");
 });
 t("malformed state: a manifest or pointer of the wrong type gives no selection and no raw error", () => {
   const root = fresh("root-mal"); initEngagement({ root, name: "client-a" });
@@ -448,30 +448,30 @@ t("malformed state: a manifest or pointer of the wrong type gives no selection a
   for (const text of ["null", "[]", '{"name":5}', "{ nope", '{"name":"../client-a/../nope"}']) {
     fs.writeFileSync(path.join(root, STATE_ROOT_DIR, `active-${key}.json`), text);
     const r = run(WCLI, ["active"], p, {}, root);
-    assert.equal(r.code, 0, text); assert.match(r.out, /no active engagement/, text);
+    assert.equal(r.code, 0, text); assert.match(r.out, /nenhum engagement ativo/, text);
   }
 });
 t("SA_SESSION_ID outside a project: works across processes and isolates sessions", () => {
   const root = fresh("root-s"); initEngagement({ root, name: "client-a" });
   const plain = fresh("plain");
   assert.equal(run(WCLI, ["use", "--name", "client-a"], plain, { SA_SESSION_ID: "auto-1" }, root).code, 0);
-  assert.match(run(WCLI, ["active"], fresh("plain"), { SA_SESSION_ID: "auto-1" }, root).out, /active: client-a/);
-  assert.match(run(WCLI, ["active"], plain, { SA_SESSION_ID: "auto-2" }, root).out, /no active engagement/);
+  assert.match(run(WCLI, ["active"], fresh("plain"), { SA_SESSION_ID: "auto-1" }, root).out, /ativo: client-a/);
+  assert.match(run(WCLI, ["active"], plain, { SA_SESSION_ID: "auto-2" }, root).out, /nenhum engagement ativo/);
   assert.ok(pointers(root).includes("active-auto-1.json"));
 });
 t("SA_SESSION_ID is bound to the project: the same id cannot carry a selection across clients", () => {
   const a = project(), b = project(), env = { SA_SESSION_ID: "leaked" };
   assert.equal(run(WCLI, ["use", "--name", "client-a"], a, env).code, 0);
-  assert.match(run(WCLI, ["active"], a, env).out, /active: client-a/);
-  assert.match(run(WCLI, ["active"], b, env).out, /no active engagement/);
+  assert.match(run(WCLI, ["active"], a, env).out, /ativo: client-a/);
+  assert.match(run(WCLI, ["active"], b, env).out, /nenhum engagement ativo/);
   assert.equal(run(WCLI, ["use", "--name", "client-b"], b, env).code, 0);
-  assert.match(run(WCLI, ["active"], a, env).out, /active: client-a/, "b's selection must not overwrite a's");
+  assert.match(run(WCLI, ["active"], a, env).out, /ativo: client-a/, "b's selection must not overwrite a's");
 });
 t("SA_SESSION_ID: selection made outside a project does not leak into one", () => {
   const root = fresh("root-o"); initEngagement({ root, name: "client-a" });
   const env = { SA_SESSION_ID: "same" };
   assert.equal(run(WCLI, ["use", "--name", "client-a"], fresh("plain"), env, root).code, 0);
-  assert.match(run(WCLI, ["active"], project(), env, root).out, /no active engagement/);
+  assert.match(run(WCLI, ["active"], project(), env, root).out, /nenhum engagement ativo/);
 });
 t("SA_SESSION_ID: ids differing only in case or symbols stay distinct", () => {
   const ids = ["Client/A", "client_a", "CLIENT_A", "client-a"].map((id) => resolveSessionId({ cwd: TMP, env: { SA_SESSION_ID: id } }));
@@ -491,13 +491,13 @@ t("stale pointer (engagement gone): no fallback to another engagement", () => {
   const p = project();
   assert.equal(run(WCLI, ["use", "--name", "gone"], p, {}, root).code, 0);
   fs.renameSync(path.join(root, "gone"), path.join(TMP, `gone-${++n}`));
-  assert.match(run(WCLI, ["active"], p, {}, root).out, /no active engagement/);
+  assert.match(run(WCLI, ["active"], p, {}, root).out, /nenhum engagement ativo/);
 });
 t("use of a nonexistent engagement fails and changes no pointer", () => {
   const p = project();
   const before = pointers();
   const r = run(WCLI, ["use", "--name", "client"], p); // a prefix: never fuzzy
-  assert.equal(r.code, 2); assert.match(r.err, /exact match required/);
+  assert.equal(r.code, 2); assert.match(r.err, /correspondência exata exigida/);
   assert.deepEqual(pointers(), before);
 });
 
@@ -514,9 +514,9 @@ t("multiple clients: three projects, three selections, modes independent", () =>
   const ps = names.map(() => project());
   ps.forEach((p, i) => assert.equal(run(WCLI, ["use", "--name", names[i]], p, {}, root).code, 0));
   assert.equal(run(MCLI, ["autopilot"], ps[1], {}, root).code, 0);
-  ps.forEach((p, i) => assert.match(run(WCLI, ["active"], p, {}, root).out, new RegExp(`active: ${names[i]}`)));
-  assert.match(run(MCLI, ["status"], ps[0], {}, root).out, /mode: copilot/);
-  assert.match(run(MCLI, ["status"], ps[1], {}, root).out, /mode: autopilot/);
+  ps.forEach((p, i) => assert.match(run(WCLI, ["active"], p, {}, root).out, new RegExp(`ativo: ${names[i]}`)));
+  assert.match(run(MCLI, ["status"], ps[0], {}, root).out, /modo: copilot/);
+  assert.match(run(MCLI, ["status"], ps[1], {}, root).out, /modo: autopilot/);
   assert.equal(pointers(root).length, 3); assert.ok(!pointers(root).includes("active.json"));
 });
 

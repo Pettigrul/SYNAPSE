@@ -10,7 +10,7 @@
 |--------|---------|-------------|----------------------------------------|
 | **A — interno** | repo central | dentro do repo (`engagements/`, git-ignored) | roda da **raiz**: skills (`.claude/skills`), dispatcher (`SKILL.md`), KB (`skills/`), tools, policies, hooks e MCP já estão no repo |
 | **B — central + externos** | repo central | em `SA_ENGAGEMENT_ROOT` externo | igual a A (roda da raiz); só os **dados** do engagement ficam fora do repo |
-| **C — ativação local** | repo central | projeto externo **ativado** | `activate` cria **symlinks** do projeto → harness central (skills/dispatcher/KB/tools/policies + `.claude/skills`/hooks/settings; por runtime: `pi` → `AGENTS.md` + `.pi/settings.json`, `antigravity` → `AGENTS.md` + `.agents/skills`, com o dispatcher e as 13 skills); **MCP** só com `--mcp` **e** `.mcp.json` central (não há hoje) |
+| **C — ativação local** | repo central | projeto externo **ativado** | `activate` cria **symlinks** do projeto → harness central (skills/dispatcher/KB/tools/policies + `.claude/skills`/hooks/settings; por runtime: `pi` → `AGENTS.md` + `.pi/settings.json`, `antigravity` → `AGENTS.md` + `.agents/skills`, com o dispatcher e as 14 skills); **MCP** só com `--mcp` **e** `.mcp.json` central (não há hoje) |
 
 - **Nunca** se copia skills/agents/tools/KB por engagement (no modelo C são **linkados**, não duplicados).
 - **Ativar ≠ selecionar engagement ≠ autorizar alvo.** A seleção do engagement é sempre explícita (`use`) e presa ao lugar de

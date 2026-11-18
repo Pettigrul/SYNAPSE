@@ -192,92 +192,92 @@ const C = (id, label, status, detail) => ({ id, label, status, detail });
 export const CHECKS = Object.freeze({
   runtimes: (e) => {
     const n = ["claudeCode", "pi", "antigravity"].filter((r) => e.runtimes[r]);
-    if (n.length) return C("runtimes", "Agent runtime detected", "ok", `detected: ${n.join(", ")}`);
-    if (e.adapters.length) return C("runtimes", "Agent runtime", "degraded", `no runtime detected; adapter docs present (${e.adapters.length})`);
-    return C("runtimes", "Agent runtime", "missing", "no runtime detected and no adapter docs");
+    if (n.length) return C("runtimes", "Runtime de agente detectado", "ok", `detectado: ${n.join(", ")}`);
+    if (e.adapters.length) return C("runtimes", "Runtime de agente", "degraded", `nenhum runtime detectado; docs de adaptador presentes (${e.adapters.length})`);
+    return C("runtimes", "Runtime de agente", "missing", "nenhum runtime detectado e sem docs de adaptador");
   },
-  extensions: (e) => e.extensions.claudeHook ? C("extensions", "Runtime extension/hook", "ok", "Claude Code hook/settings present")
-    : C("extensions", "Runtime extension/hook", "degraded", "no reinforcing hook; KB-consult rule stands on its own"),
+  extensions: (e) => e.extensions.claudeHook ? C("extensions", "Extensão/hook de runtime", "ok", "hook/settings do Claude Code presente")
+    : C("extensions", "Extensão/hook de runtime", "degraded", "sem hook de reforço; a regra de consulta à KB vale por si só"),
   kb: (e) => {
-    if (!e.kb.manifest || !e.kb.validator) return C("kb", "Knowledge Base", "error", "validator/manifest missing");
-    if (e.kb.skillDirs < 1) return C("kb", "Knowledge Base", "missing", "no skills/ categories");
-    return C("kb", "Knowledge Base", "ok", `${e.kb.skillDirs} categories; run validate_h0.mjs for 127/127`);
+    if (!e.kb.manifest || !e.kb.validator) return C("kb", "Knowledge Base", "error", "validator/manifest ausente");
+    if (e.kb.skillDirs < 1) return C("kb", "Knowledge Base", "missing", "nenhuma categoria em skills/");
+    return C("kb", "Knowledge Base", "ok", `${e.kb.skillDirs} categorias; rode validate_h0.mjs para 127/127`);
   },
   policies: (e) => e.policies.length === 3 ? C("policies", "Policies", "ok", e.policies.join(", "))
-    : C("policies", "Policies", e.policies.length ? "degraded" : "error", `found ${e.policies.length}/3`),
-  executionContext: (e) => e.files.bridge ? C("executionContext", "Capability Bridge / Execution Context", "ok", "bridge.mjs present (operator provisions ctx at runtime)")
-    : C("executionContext", "Capability Bridge / Execution Context", "error", "bridge.mjs missing"),
-  scope: (e) => e.scope.present ? C("scope", "Engagement scope", "ok", "active engagement has a structurally valid scope.md")
-    : C("scope", "Engagement scope", "missing", "no active engagement with a valid scope.md (scope.md per engagement)"),
-  browser: (e) => e.browser.playwright ? C("browser", "Browser Runtime", "ok", `playwright-core present${e.browser.channel ? `; channel ${e.browser.channel}` : ""}`)
-    : C("browser", "Browser Runtime", "degraded", "no playwright-core; HTTP fallback only (no false auth)"),
+    : C("policies", "Policies", e.policies.length ? "degraded" : "error", `encontradas ${e.policies.length}/3`),
+  executionContext: (e) => e.files.bridge ? C("executionContext", "Capability Bridge / Execution Context", "ok", "bridge.mjs presente (o operador provisiona o ctx em runtime)")
+    : C("executionContext", "Capability Bridge / Execution Context", "error", "bridge.mjs ausente"),
+  scope: (e) => e.scope.present ? C("scope", "Escopo do engagement", "ok", "engagement ativo tem um scope.md estruturalmente válido")
+    : C("scope", "Escopo do engagement", "missing", "nenhum engagement ativo com scope.md válido (scope.md por engagement)"),
+  browser: (e) => e.browser.playwright ? C("browser", "Browser Runtime", "ok", `playwright-core presente${e.browser.channel ? `; canal ${e.browser.channel}` : ""}`)
+    : C("browser", "Browser Runtime", "degraded", "sem playwright-core; apenas fallback HTTP (sem autenticação falsa)"),
   // Caido INSTANCE config only (baseUrl + token). The project binding is a SEPARATE check.
   caido: (e) => {
     const n = ["baseUrl", "token"].filter((k) => e.caido[k]);
-    if (n.length === 2) return C("caido", "Caido instance config", "ok", "baseUrl/token configured (values not read)");
-    if (n.length) return C("caido", "Caido instance config", "degraded", `partial instance config: ${n.join(", ")}`);
-    return C("caido", "Caido instance config", "missing", "no Caido instance config (env CAIDO_BASE_URL/CAIDO_TOKEN)");
+    if (n.length === 2) return C("caido", "Config da instância Caido", "ok", "baseUrl/token configurados (valores não lidos)");
+    if (n.length) return C("caido", "Config da instância Caido", "degraded", `config de instância parcial: ${n.join(", ")}`);
+    return C("caido", "Config da instância Caido", "missing", "sem config de instância Caido (env CAIDO_BASE_URL/CAIDO_TOKEN)");
   },
   // Project↔engagement binding: derived from the ACTIVE engagement's manifest (not a mandatory global).
   caidoProject: (e) => {
     const eng = e.engagement || {};
     if (eng.selected && eng.caidoProjectId && eng.caidoProjectSource === "engagement")
-      return C("caidoProject", "Caido project binding", "ok", `engagement '${eng.name}' → project ${cleanForDisplay(eng.caidoProjectId)}`);
+      return C("caidoProject", "Vínculo de projeto Caido", "ok", `engagement '${eng.name}' → projeto ${cleanForDisplay(eng.caidoProjectId)}`);
     if (eng.selected && eng.caidoProjectId && eng.caidoProjectSource === "env-compat")
-      return C("caidoProject", "Caido project binding", "degraded", `engagement '${eng.name}' unbound; using CAIDO_PROJECT_ID compat (bind it: workspace associate)`);
+      return C("caidoProject", "Vínculo de projeto Caido", "degraded", `engagement '${eng.name}' sem vínculo; usando compat CAIDO_PROJECT_ID (vincule: workspace associate)`);
     if (eng.selected && !eng.caidoProjectId)
-      return C("caidoProject", "Caido project binding", "missing", `engagement '${eng.name}' has no associated Caido project — run: workspace associate --name ${eng.name} --project-id <id>`);
+      return C("caidoProject", "Vínculo de projeto Caido", "missing", `engagement '${eng.name}' não tem projeto Caido associado — rode: workspace associate --name ${eng.name} --project-id <id>`);
     if (e.caido && e.caido.projectIdCompat)
-      return C("caidoProject", "Caido project binding", "degraded", "no active engagement; CAIDO_PROJECT_ID compat only (single-engagement)");
-    return C("caidoProject", "Caido project binding", "missing", "no active engagement (use --name <n>) and no project associated");
+      return C("caidoProject", "Vínculo de projeto Caido", "degraded", "nenhum engagement ativo; apenas compat CAIDO_PROJECT_ID (engagement único)");
+    return C("caidoProject", "Vínculo de projeto Caido", "missing", "nenhum engagement ativo (use --name <n>) e nenhum projeto associado");
   },
   workspace: (e) => {
-    if (!e.workspace.tool) return C("workspace", "Pentest Engagement Workspace", "error", "tools/workspace missing");
-    if (!e.workspace.engagementRoot) return C("workspace", "Pentest Engagement Workspace", "missing", "no SA_ENGAGEMENT_ROOT (base dir for engagements)");
+    if (!e.workspace.tool) return C("workspace", "Workspace de Engagement de Pentest", "error", "tools/workspace ausente");
+    if (!e.workspace.engagementRoot) return C("workspace", "Workspace de Engagement de Pentest", "missing", "sem SA_ENGAGEMENT_ROOT (dir base dos engagements)");
     const eng = e.engagement || {};
-    if (eng.conflict) return C("workspace", "Pentest Engagement Workspace", "error", engagementConflictHelp(eng.conflict));
-    if (!eng.selected) return C("workspace", "Pentest Engagement Workspace", "degraded", "engagement root set; no active engagement (use --name <n>)");
-    if (!eng.managed) return C("workspace", "Pentest Engagement Workspace", "degraded", `active engagement '${eng.name}' not found/managed under the root`);
-    return C("workspace", "Pentest Engagement Workspace", "ok", `active engagement '${eng.name}'`);
+    if (eng.conflict) return C("workspace", "Workspace de Engagement de Pentest", "error", engagementConflictHelp(eng.conflict));
+    if (!eng.selected) return C("workspace", "Workspace de Engagement de Pentest", "degraded", "raiz de engagement definida; nenhum engagement ativo (use --name <n>)");
+    if (!eng.managed) return C("workspace", "Workspace de Engagement de Pentest", "degraded", `engagement ativo '${eng.name}' não encontrado/gerenciado sob a raiz`);
+    return C("workspace", "Workspace de Engagement de Pentest", "ok", `engagement ativo '${eng.name}'`);
   },
   // Persistent AUDIT evidence lives in the active engagement (<engagement>/evidence). No engagement ⇒ no
   // destination (persisting ops will be refused at write time). Legacy SA_EVIDENCE_DIR only when no engagement.
   evidence: (e) => {
     const ev = e.evidence || {};
     if (ev.source === "engagement") return ev.writable
-      ? C("evidence", "Evidence directory", "ok", `engagement evidence dir (created on first write): ${ev.dir}`)
-      : C("evidence", "Evidence directory", "error", `engagement dir NOT writable (cannot create evidence/): ${ev.dir}`);
+      ? C("evidence", "Diretório de evidências", "ok", `dir de evidências do engagement (criado na primeira escrita): ${ev.dir}`)
+      : C("evidence", "Diretório de evidências", "error", `dir do engagement NÃO gravável (não é possível criar evidence/): ${ev.dir}`);
     if (ev.source === "legacy-env") return ev.writable
-      ? C("evidence", "Evidence directory", "degraded", `legacy SA_EVIDENCE_DIR (no active engagement): ${ev.dir} — prefer per-engagement evidence (select one)`)
-      : C("evidence", "Evidence directory", "error", `legacy SA_EVIDENCE_DIR not writable: ${ev.dir}`);
-    return C("evidence", "Evidence directory", "missing", "no active engagement — persistent evidence has no destination (select one: workspace cli use)");
+      ? C("evidence", "Diretório de evidências", "degraded", `SA_EVIDENCE_DIR legado (nenhum engagement ativo): ${ev.dir} — prefira evidência por-engagement (selecione um)`)
+      : C("evidence", "Diretório de evidências", "error", `SA_EVIDENCE_DIR legado não gravável: ${ev.dir}`);
+    return C("evidence", "Diretório de evidências", "missing", "nenhum engagement ativo — evidência persistente sem destino (selecione um: workspace cli use)");
   },
   // --- optional dependencies (never BLOCK) ---
-  mcpGithub: (e) => e.mcp.github ? C("mcpGithub", "GitHub MCP (optional)", "ok", "configured") : C("mcpGithub", "GitHub MCP (optional)", "missing", "not configured (Black Box unaffected)"),
-  mcpConfluence: (e) => e.mcp.confluence ? C("mcpConfluence", "Confluence MCP (optional)", "ok", "configured") : C("mcpConfluence", "Confluence MCP (optional)", "missing", "not configured"),
-  mcpAtlassian: (e) => e.mcp.atlassian ? C("mcpAtlassian", "Atlassian MCP (optional)", "ok", "configured (Jira + Confluence context)") : C("mcpAtlassian", "Atlassian MCP (optional)", "missing", "not configured"),
-  stride: (e) => e.mcp.stride ? C("stride", "STRIDE threat modeling (optional)", "ok", "enabled") : C("stride", "STRIDE threat modeling (optional)", "missing", "not enabled (H2c-F2+)"),
+  mcpGithub: (e) => e.mcp.github ? C("mcpGithub", "GitHub MCP (opcional)", "ok", "configurado") : C("mcpGithub", "GitHub MCP (opcional)", "missing", "não configurado (Black Box não afetado)"),
+  mcpConfluence: (e) => e.mcp.confluence ? C("mcpConfluence", "Confluence MCP (opcional)", "ok", "configurado") : C("mcpConfluence", "Confluence MCP (opcional)", "missing", "não configurado"),
+  mcpAtlassian: (e) => e.mcp.atlassian ? C("mcpAtlassian", "Atlassian MCP (opcional)", "ok", "configurado (contexto Jira + Confluence)") : C("mcpAtlassian", "Atlassian MCP (opcional)", "missing", "não configurado"),
+  stride: (e) => e.mcp.stride ? C("stride", "Modelagem de ameaças STRIDE (opcional)", "ok", "habilitado") : C("stride", "Modelagem de ameaças STRIDE (opcional)", "missing", "não habilitado (H2c-F2+)"),
   // Subagent orchestration — a runtime capability declared by the harness, never bundled. OK when a present
   // runtime provides it; degraded (not blocking) when a runtime is present without it; flows then run single-agent.
   orchestration: (e) => {
     const o = e.orchestration || {};
     const present = [];
-    if (e.runtimes.claudeCode && o.claudeCode) present.push("claude-code (native Task/Agent)");
+    if (e.runtimes.claudeCode && o.claudeCode) present.push("claude-code (Task/Agent nativo)");
     if (e.runtimes.pi && o.pi) present.push("pi (pi-subagents)");
-    if (present.length) return C("orchestration", "Subagent orchestration (optional)", "ok", present.join(", "));
-    if (e.runtimes.pi && !o.pi) return C("orchestration", "Subagent orchestration (optional)", "degraded", "Pi present; pi-subagents extension not detected — flows degrade to single-agent (contract: references/subagent-orchestration.md)");
-    if (e.runtimes.antigravity) return C("orchestration", "Subagent orchestration (optional)", "degraded", "Antigravity uses its own delegation mechanism (not verified offline)");
-    return C("orchestration", "Subagent orchestration (optional)", "missing", "no runtime orchestration detected (contract: references/subagent-orchestration.md)");
+    if (present.length) return C("orchestration", "Orquestração de subagentes (opcional)", "ok", present.join(", "));
+    if (e.runtimes.pi && !o.pi) return C("orchestration", "Orquestração de subagentes (opcional)", "degraded", "Pi presente; extensão pi-subagents não detectada — flows degradam para agente único (contrato: references/subagent-orchestration.md)");
+    if (e.runtimes.antigravity) return C("orchestration", "Orquestração de subagentes (opcional)", "degraded", "Antigravity usa seu próprio mecanismo de delegação (não verificado offline)");
+    return C("orchestration", "Orquestração de subagentes (opcional)", "missing", "nenhuma orquestração de runtime detectada (contrato: references/subagent-orchestration.md)");
   },
   // The repo's .agents/skills (Antigravity load path). OK when every entry resolves to a SKILL.md; degraded when a
   // Windows no-symlink checkout left entries unresolved — actionable, never blocking.
   agentsSkills: (e) => {
     const a = e.agentsSkills || {};
-    if (!a.present) return C("agentsSkills", "Antigravity skills (.agents/skills)", "missing", ".agents/skills not found");
-    if (a.broken && a.broken.length) return C("agentsSkills", "Antigravity skills (.agents/skills)", "degraded", `${a.broken.length}/${a.total} unresolved (Windows core.symlinks=false?) — run: node tools/activation/materialize-agents-skills.mjs`);
-    return C("agentsSkills", "Antigravity skills (.agents/skills)", "ok", `${a.total} skills resolve`);
+    if (!a.present) return C("agentsSkills", "Skills do Antigravity (.agents/skills)", "missing", ".agents/skills não encontrado");
+    if (a.broken && a.broken.length) return C("agentsSkills", "Skills do Antigravity (.agents/skills)", "degraded", `${a.broken.length}/${a.total} não resolvidos (Windows core.symlinks=false?) — rode: node tools/activation/materialize-agents-skills.mjs`);
+    return C("agentsSkills", "Skills do Antigravity (.agents/skills)", "ok", `${a.total} skills resolvem`);
   },
-  nativeWorkflows: () => C("nativeWorkflows", "Native Caido workflow generation (optional)", "planned", "post-MVP/V2 (H2b-F5b); offline F5a generation/validation available; does NOT block caido-native"),
+  nativeWorkflows: () => C("nativeWorkflows", "Geração nativa de workflows Caido (opcional)", "planned", "pós-MVP/V2 (H2b-F5b); geração/validação offline F5a disponível; NÃO bloqueia caido-native"),
 });
 
 // ---- profiles: which checks are REQUIRED vs OPTIONAL ------------------------
@@ -303,7 +303,7 @@ export const PROFILES = Object.freeze({
 // check is not ok (missing/degraded/planned). READY: all required ok and all optional ok.
 export function runPreflight(env, { profile = "core-lab" } = {}) {
   const def = PROFILES[profile];
-  if (!def) throw new Error(`unknown profile: ${profile} (valid: ${Object.keys(PROFILES).join(", ")})`);
+  if (!def) throw new Error(`perfil desconhecido: ${profile} (válidos: ${Object.keys(PROFILES).join(", ")})`);
   const results = [];
   const run = (ids, required) => ids.map((id) => { const r = CHECKS[id](env); r.required = required; results.push(r); return r; });
   const req = run(def.required, true);
@@ -329,8 +329,8 @@ export function runPreflight(env, { profile = "core-lab" } = {}) {
 function summarize(profile, verdict, results) {
   const ok = results.filter((r) => r.status === "ok").length;
   return `[${verdict}] profile=${profile} — ${ok}/${results.length} checks ok` +
-    (verdict === "BLOCKED" ? `; blocked by: ${results.filter((r) => r.required && (r.status === "missing" || r.status === "error")).map((r) => r.id).join(", ")}` : "") +
-    (verdict === "DEGRADED" ? "; optional/degraded capabilities reduced (not blocking)" : "");
+    (verdict === "BLOCKED" ? `; bloqueado por: ${results.filter((r) => r.required && (r.status === "missing" || r.status === "error")).map((r) => r.id).join(", ")}` : "") +
+    (verdict === "DEGRADED" ? "; capacidades opcionais/degradadas reduzidas (não bloqueante)" : "");
 }
 
 export function preflight(opts = {}) { return runPreflight(collectEnv(opts.envOpts || {}), opts); }

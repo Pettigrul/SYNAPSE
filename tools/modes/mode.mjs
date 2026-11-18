@@ -23,9 +23,9 @@ export function modeEnvelope(mode) {
   // `posture` is a DESCRIPTIVE behavioral hint only (R6) — it changes no permission flag above. Copilot is
   // assisted EXECUTION of permitted Class R work when the operator asks, NOT a consult-only mode.
   if (mode === "autopilot") return { mode, autonomousPlanning: true, mayProposeActiveOps: true,
-    posture: "supervised: plan/propose toward a bounded objective; every Class A action still needs per-action approval", ...base };
+    posture: "supervisionado: planeja/propõe rumo a um objetivo delimitado; cada ação Class A ainda exige aprovação por ação", ...base };
   return { mode: "copilot", autonomousPlanning: false, mayProposeActiveOps: false,
-    posture: "assisted execution: do the permitted read-only/discovery/analysis/record work the operator asks for; never start Class A spontaneously", ...base };
+    posture: "execução assistida: faz o trabalho permitido (read-only/discovery/análise/registro) que o operador pedir; nunca inicia Class A espontaneamente", ...base };
 }
 
 function modeFile(engagement, sessionId) {

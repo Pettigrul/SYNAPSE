@@ -92,7 +92,7 @@ t("8 browser absent → DEGRADED", () => {
   assert.equal(r.checks.find((c) => c.id === "browser").status, "degraded");
 });
 
-// 9 — engagement evidence dir not writable → BLOCKED (required in caido-native)
+// 9 — dir de evidências do engagement not writable → BLOCKED (required in caido-native)
 t("9 evidence not writable → BLOCKED", () => {
   const r = runPreflight(fullEnv({ evidence: { dir: "C:/eng/acme/evidence", source: "engagement", writable: false } }), { profile: "caido-native" });
   assert.equal(r.verdict, "BLOCKED"); assert.ok(r.blockers.includes("evidence"));
@@ -117,9 +117,9 @@ t("12 no runtime, no docs → BLOCKED", () => {
   assert.equal(r.verdict, "BLOCKED"); assert.ok(r.blockers.includes("runtimes"));
 });
 
-// 13 — unknown profile throws
-t("13 unknown profile throws", () => {
-  assert.throws(() => runPreflight(fullEnv(), { profile: "nope" }), /unknown profile/);
+// 13 — perfil desconhecido throws
+t("13 perfil desconhecido throws", () => {
+  assert.throws(() => runPreflight(fullEnv(), { profile: "nope" }), /perfil desconhecido/);
 });
 
 // 14 — verdict vocabulary + statuses valid
@@ -146,7 +146,7 @@ t("16 partial caido config → DEGRADED", () => {
 t("17 doctor informational", () => {
   const d = runDoctor(fullEnv({ caido: { baseUrl: false, token: false, projectId: false } }));
   assert.equal(d.kind, "doctor"); assert.equal(d.verdict, undefined);
-  assert.ok(Array.isArray(d.hints) && d.hints.some((h) => /Caido instance not fully configured/.test(h)));
+  assert.ok(Array.isArray(d.hints) && d.hints.some((h) => /Instância Caido não totalmente configurada/.test(h)));
   assert.equal(d.llmUsed, false); assert.equal(d.offensiveOps, false);
 });
 
@@ -186,16 +186,16 @@ t("21 engagement binding independent of global projectId", () => {
   assert.equal(r.checks.find((c) => c.id === "caido").status, "ok"); // instance config independent of project
 });
 
-// 22 — compat: no active engagement but CAIDO_PROJECT_ID set → DEGRADED, not BLOCKED
+// 22 — compat: nenhum engagement ativo but CAIDO_PROJECT_ID set → DEGRADED, not BLOCKED
 t("22 global projectId compat → DEGRADED", () => {
   const e = fullEnv({ engagement: { selected: false, name: null, dir: null, managed: false, caidoProjectId: null, caidoProjectSource: null } });
   const r = runPreflight(e, { profile: "caido-native" });
-  // workspace degraded (no active engagement) + caidoProject degraded (compat) → DEGRADED, no blockers
+  // workspace degraded (nenhum engagement ativo) + caidoProject degraded (compat) → DEGRADED, no blockers
   assert.equal(r.verdict, "DEGRADED"); assert.ok(!r.blockers.length);
   assert.equal(r.checks.find((c) => c.id === "caidoProject").status, "degraded");
 });
 
-// 23 — no active engagement AND no compat → caidoProject missing → BLOCKED
+// 23 — nenhum engagement ativo AND no compat → caidoProject missing → BLOCKED
 t("23 no engagement, no compat → BLOCKED", () => {
   const e = fullEnv({
     caido: { baseUrl: true, token: true, projectId: false, projectIdCompat: false },
@@ -205,8 +205,8 @@ t("23 no engagement, no compat → BLOCKED", () => {
   assert.equal(r.verdict, "BLOCKED"); assert.ok(r.blockers.includes("caidoProject"));
 });
 
-// 24 — engagement root set but no active engagement → workspace degraded (not error/blocker)
-t("24 root set, no active engagement → workspace degraded", () => {
+// 24 — engagement root set but nenhum engagement ativo → workspace degraded (not error/blocker)
+t("24 root set, nenhum engagement ativo → workspace degraded", () => {
   const e = fullEnv({ engagement: { selected: false, name: null, dir: null, managed: false, caidoProjectId: null, caidoProjectSource: null } });
   assert.equal(CHECKS.workspace(e).status, "degraded");
 });
@@ -217,15 +217,15 @@ t("25 env-compat source flagged degraded", () => {
   assert.equal(CHECKS.caidoProject(e).status, "degraded");
 });
 
-// --- per-engagement evidence directory ---
+// --- per-dir de evidências do engagementectory ---
 
 // 26 — evidence resolves to the active engagement (source=engagement), not /tmp
 t("26 evidence source = engagement", () => {
   const cp = CHECKS.evidence(fullEnv());
-  assert.equal(cp.status, "ok"); assert.ok(/engagement evidence dir/.test(cp.detail) && /acme\/evidence/.test(cp.detail));
+  assert.equal(cp.status, "ok"); assert.ok(/dir de evidências do engagement/.test(cp.detail) && /acme\/evidence/.test(cp.detail));
 });
 
-// 27 — no active engagement: evidence has no destination → missing; optional in core-lab (DEGRADED, not BLOCKED)
+// 27 — nenhum engagement ativo: evidence has no destination → missing; optional in core-lab (DEGRADED, not BLOCKED)
 t("27 no engagement → evidence missing, core-lab DEGRADED", () => {
   const e = fullEnv({ engagement: { selected: false, name: null, dir: null, managed: false, caidoProjectId: null, caidoProjectSource: null }, evidence: { dir: null, source: null, writable: false } });
   assert.equal(CHECKS.evidence(e).status, "missing");

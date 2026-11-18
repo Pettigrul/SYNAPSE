@@ -10,6 +10,8 @@ Structured native recon. Three phase tracks — pick by target type. Everything 
 
 Read `scope.md ## Host Inventory` + `## Runtime Availability`, `ccSurface.md`, `ccNotes.md ## What Works Here`. Decide track: **Host/AD** (Windows target), **Web** (HTTP target), or both. Confirm access level and which Tier-1 runtimes are present.
 
+**Authenticated vs unauthenticated (web/API):** unauthenticated recon is useful but is NOT a hard gate. When an authenticated session is (or becomes) available — the operator logs in, provides credentials, or authenticated Caido traffic exists — move to the authenticated workflow and continue; do not stop or treat an authorized login as out-of-scope. Contract: `flows-auth.md` (UNAUTH → AUTH → TESTING → EVIDENCE → CONTINUE; creds by reference; a single refusal never destroys the engagement).
+
 ---
 
 ## Track A — Windows host / AD recon (`agents/host-inventory/`, `agents/directory-review/`)

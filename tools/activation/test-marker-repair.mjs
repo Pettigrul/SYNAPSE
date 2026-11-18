@@ -53,7 +53,7 @@ for (const [label, content] of BAD) {
     const p = mk(); write(p, content); const before = tree(p);
     assert.equal(readMarker(p).state, "invalid");
     const s = cli(["status", "--project", p]);
-    assert.equal(s.code, 1); assert.match(s.out, /marker invalid/); assert.match(s.out, /--repair/);
+    assert.equal(s.code, 1); assert.match(s.out, /marker inválido/); assert.match(s.out, /--repair/);
     for (const c of ["activate", "deactivate"]) {
       const r = cli([c, "--project", p]);
       assert.equal(r.code, 2, c); assert.match(r.err, /invalid-marker/, c); assert.match(r.err, /--repair/, c);
@@ -90,7 +90,7 @@ for (const [label, content] of [["another valid marker", okMarker()], ["JSON sha
 }
 t("repair removes a marker link without following it, then activate works and writes inside the project", () => {
   const p = mk(), o = outsideDir(), target = path.join(o, "victim.json"); fs.writeFileSync(target, SECRET); fs.symlinkSync(target, path.join(p, MARKER));
-  const r = cli(["deactivate", "--project", p, "--repair"]); assert.equal(r.code, 0, r.err); assert.match(r.out, /removed the link, its target was not touched/);
+  const r = cli(["deactivate", "--project", p, "--repair"]); assert.equal(r.code, 0, r.err); assert.match(r.out, /removido o link, seu alvo não foi tocado/);
   assert.equal(fs.readFileSync(target, "utf8"), SECRET); assert.deepEqual(fs.readdirSync(o), ["victim.json"]);
   assert.throws(() => fs.lstatSync(path.join(p, MARKER))); assert.throws(() => fs.lstatSync(path.join(p, `${MARKER}.invalid`)), "a link is not kept as a backup of the marker");
   assert.equal(cli(["activate", "--project", p]).code, 0); assert.equal(fs.lstatSync(path.join(p, MARKER)).isFile(), true); assert.equal(fs.readFileSync(target, "utf8"), SECRET);
@@ -120,7 +120,7 @@ t("a file planted at the marker's temp path: never written through, and repair g
 });
 // Marker fields printed raw let a repository draw its own status lines.
 const CTL = /[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e]/;
-const FORGED = "x\u001b[31m\n  runtimes: pi  |  mcp: false  |  caido opt-in: true  |  healthy: true";
+const FORGED = "x\u001b[31m\n  runtimes: pi  |  mcp: false  |  caido opt-in: true  |  saudável: true";
 const noForgery = (out, label) => { assert.doesNotMatch(out, CTL, label); assert.equal(out.split("\n").filter((l) => /^ {2}runtimes: pi  \|/.test(l)).length, 0, label); };
 t("status can't be forged from marker fields: home, runtimes and links are cleaned", () => {
   for (const m of [{ hackbotHome: `/${FORGED}`, links: [], runtimes: [] }, { hackbotHome: H, links: [], runtimes: [FORGED] }, { hackbotHome: H, links: [FORGED], runtimes: [] }]) {
@@ -132,7 +132,7 @@ t("status can't be forged from marker fields: home, runtimes and links are clean
 t("deactivate prints a marker's backup names cleaned", () => {
   const p = mk(), bak = `b${FORGED.replace(/[\n/]/g, (x) => (x === "\n" ? "\n" : "_"))}`; fs.writeFileSync(path.join(p, bak), "mine"); fs.writeFileSync(path.join(p, "AGENTS.md"), "newer");
   write(p, { hackbotHome: H, links: [], runtimes: [], backups: { "AGENTS.md": bak } }); assert.equal(readMarker(p).state, "ok");
-  const r = cli(["deactivate", "--project", p]); assert.equal(r.code, 0, r.err); assert.match(r.out, /kept/); noForgery(r.all, "deactivate");
+  const r = cli(["deactivate", "--project", p]); assert.equal(r.code, 0, r.err); assert.match(r.out, /mantido/); noForgery(r.all, "deactivate");
 });
 t("a project path with control characters doesn't forge activate, status or error output", () => {
   const p = path.join(TMP, `q${++seq}\u001b[31m\nactivated: forged`); fs.mkdirSync(p);
@@ -168,7 +168,7 @@ if (process.platform !== "win32" && process.getuid() !== 0) {
   t("a project without write permission: a guiding message, no raw stack", () => {
     const p = mk(); fs.chmodSync(p, 0o555);
     const r = cli(["activate", "--project", p]);
-    assert.notEqual(r.code, 0); assert.match(r.err, /permission denied \(EACCES\)/); assert.match(r.err, /fix its owner or mode/); assert.doesNotMatch(r.err, /at file:/);
+    assert.notEqual(r.code, 0); assert.match(r.err, /permissão negada \(EACCES\)/); assert.match(r.err, /corrija o dono ou o modo/); assert.doesNotMatch(r.err, /at file:/);
     fs.chmodSync(p, 0o755);
   });
 }
@@ -186,7 +186,7 @@ t("doctor names an invalid marker in the cwd and how to repair it", () => {
 });
 t("absent marker: status and deactivate say so plainly", () => {
   const p = mk();
-  assert.match(cli(["status", "--project", p]).out, /not activated/);
+  assert.match(cli(["status", "--project", p]).out, /não ativado/);
   const d = cli(["deactivate", "--project", p]); assert.equal(d.code, 2); assert.match(d.err, /not-activated.*nothing to deactivate/);
 });
 
@@ -200,7 +200,7 @@ t("attack: backups can't place a file outside the project, lexically or through 
   const q = mk(), w = mk(); fs.symlinkSync(w, path.join(q, "sub")); fs.writeFileSync(path.join(q, "payload"), "x");
   write(q, { hackbotHome: H, links: [], backups: { "sub/authorized_keys": "payload" } });
   const r = cli(["deactivate", "--project", q]);
-  assert.equal(r.code, 0, r.err); assert.match(r.out, /left alone, they lead outside/);
+  assert.equal(r.code, 0, r.err); assert.match(r.out, /deixados em paz, levam para fora/);
   assert.deepEqual(fs.readdirSync(w), []); assert.ok(fs.existsSync(path.join(q, "payload")));
 });
 t("attack: backups can't pull a file in from outside through a symlinked subdir", () => {
@@ -256,7 +256,7 @@ t("repair: removes only this harness's links, keeps the operator's files and the
   const foreign = mk(); fs.symlinkSync(foreign, path.join(p, "keep-link")); fs.unlinkSync(path.join(p, "references")); fs.symlinkSync(foreign, path.join(p, "references")); // same name, not ours
   write(p, `{ ${SECRET}`);
   const r = cli(["deactivate", "--project", p, "--repair"]);
-  assert.equal(r.code, 0, r.err); assert.match(r.out, /repaired:/); assert.match(r.out, new RegExp(`${MARKER}\\.invalid`)); assert.ok(!r.all.includes(SECRET));
+  assert.equal(r.code, 0, r.err); assert.match(r.out, /reparado:/); assert.match(r.out, new RegExp(`${MARKER}\\.invalid`)); assert.ok(!r.all.includes(SECRET));
   for (const l of ["tools", "SKILL.md", "AGENTS.md", ".pi/settings.json", ".agents/skills", ".claude/skills"]) assert.throws(() => fs.lstatSync(path.join(p, l)), undefined, l);
   assert.equal(fs.readFileSync(path.join(p, "app.txt"), "utf8"), "data\n"); assert.ok(fs.existsSync(path.join(p, ".claude", "mine.json")));
   assert.equal(fs.readlinkSync(path.join(p, "keep-link")), foreign); assert.equal(fs.readlinkSync(path.join(p, "references")), foreign);
@@ -300,7 +300,7 @@ t("repair on a valid marker is the ordinary deactivate, restoring the exact tree
 t("correct project: same flow, no warning, no opt-in file written", () => {
   const p = mk();
   const a = cli(["activate", "--project", p, "--runtime", "pi"]);
-  assert.equal(a.code, 0); assert.doesNotMatch(a.all, /⚠ (this project's marker|the Caido)/); assert.match(a.out, /withheld \(--caido to opt in\)/);
+  assert.equal(a.code, 0); assert.doesNotMatch(a.all, /⚠ (this project's marker|the Caido)/); assert.match(a.out, /retida \(--caido para opt-in\)/);
   const s = cli(["status", "--project", p]);
   assert.equal(s.code, 0); assert.match(s.out, /caido opt-in: false/); assert.doesNotMatch(s.out, /no longer honored|Fix it/);
   assert.equal(cli(["deactivate", "--project", p]).code, 0);
@@ -308,7 +308,7 @@ t("correct project: same flow, no warning, no opt-in file written", () => {
 });
 t("--help explains --caido, --repair and the limit, and runs nothing", () => {
   const p = mk(); const r = cli(["deactivate", "--project", p, "--repair", "--help"]);
-  assert.equal(r.code, 0); for (const w of [/--repair/, /--no-caido/, /real path/, /not against a shell/]) assert.match(r.out, w);
+  assert.equal(r.code, 0); for (const w of [/--repair/, /--no-caido/, /caminho real/, /não contra um shell/]) assert.match(r.out, w);
   assert.deepEqual(tree(p), {});
 });
 

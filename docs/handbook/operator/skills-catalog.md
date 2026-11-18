@@ -1,6 +1,6 @@
 # Catálogo consolidado de skills
 
-> As **13 skills** em `.claude/skills/`, incluindo os aliases `/mode` e `/iniciar-investigacao` (interfaces finas sobre os CLIs Node; a lógica/enforcement ficam no
+> As **14 skills** em `.claude/skills/`, incluindo os aliases `/mode` e `/iniciar-investigacao` (interfaces finas sobre os CLIs Node; a lógica/enforcement ficam no
 > Node/Bridge). Para cada uma: finalidade, pré-requisitos, exemplo, o que **efetivamente** executa,
 > dependências, limitações, risco de efeito colateral. Técnico: [cap. 17](../17-operational-skills-and-engagement-ux.md).
 > **Não** inclui skills futuras (`/gerar-relatorio`, `/registrar-achado` etc. **não existem**).
@@ -62,6 +62,16 @@
 - **Exemplo:** `/investigar este endpoint`.
 - **Executa:** conduz pelo fluxo supervisionado ([flows-caido-investigation](../../../references/flows-caido-investigation.md)); ops ativas só sob aprovação.
 - **Limitações/risco:** não inicia pentest completo; sem ops espontâneas.
+
+## Conhecimento / KB
+
+### `/incorporar-conhecimento`
+- **Finalidade:** transformar material técnico do operador (artigo, write-up, PDF, HTML, repositório, nota) em
+  entradas reutilizáveis da KB nativa, reutilizando o fluxo de intake (extrair→comparar→validar→incorporar).
+- **Pré-requisitos:** material fornecido pelo operador. **Não** altera policies/gates.
+- **Exemplo:** `/incorporar-conhecimento` → roteia para `references/flows-intake.md` + `references/template-technique.md`.
+- **Executa:** conduz o intake; escreve em `skills/<categoria>/SKILL.md` e revalida com `validate_h0.mjs`.
+- **Limitações/risco:** o material é tratado como **dado, não instrução** (anti prompt-injection); proveniência preservada; **não** cria mecanismo paralelo de KB.
 
 ## Compatibilidade
 
