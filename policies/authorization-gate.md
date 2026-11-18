@@ -132,6 +132,8 @@ This section applies **only** when the session mode is `autopilot` (see `tools/m
 
 The harness owner has decided that in Autopilot the per-action Risk Card + approval (Rules 2–3) is required **only for destructive actions**, so the agent does not stop to ask for routine active testing. Precisely:
 
+When a destructive action is the next useful step, Autopilot does **not** silently stop and does **not** run it: it **records it as a lead or an `@user` task for testing under explicit authorization** (`ccLeads.md` / `toDoList.md`, with the hypothesis and Risk Card), narrates it, and continues with the independent non-destructive work. The operator later authorizes it per-action.
+
 - **Always gated — per-action Risk Card + explicit approval, even in Autopilot** (the "destructive subset"):
   - **DoS / availability impact** — resource exhaustion, flooding, intentional crash, and **auth/credential attacks at a volume that can lock accounts or degrade the service**.
   - **RCE** — arbitrary command/code execution and equivalents (deserialization-to-exec, SSTI-to-exec, uploaded-webshell execution, SQLi-to-OS-command).

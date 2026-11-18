@@ -20,11 +20,15 @@ Dado um **objetivo delimitado** do operador (ou "iniciar/retomar o pentest"), re
    ferramentas — a sequência do exemplo abaixo **não** é fixa.
 3. **Capability** — verifique se existe uma capability adequada e **disponível** (Bridge/`caido.*`/`copilot.*`/
    recon nativo). Sem capability executável → **NOT RUN** preciso (não simule).
-4. **Permissão** — classifique a ação. **Destrutiva** (DoS/negação de disponibilidade, RCE, ou **escrita** que
-   altera estado do alvo) → **Approval Gate por ação** (Risk Card); sem aprovação válida e específica, **não**
-   execute — registre a pendência e siga. **Não-destrutiva** em escopo (Class R + ativo não-destrutivo: leitura,
-   enumeração, probes/reads, exfiltração por leitura, SSRF/IDOR de leitura, teste de auth sem lockout) →
-   **execute e encadeie**, narrando e registrando cada op. Fora de escopo → recusa, sempre.
+4. **Permissão** — classifique a ação. **Destrutiva** (DoS/negação de disponibilidade — **inclui auth em volume /
+   credential-stuffing com risco de lockout ou de degradar o serviço** —, RCE, ou **escrita** que altera estado do
+   alvo) → **não execute**; **registre como lead/tarefa para teste mediante autorização** (`ccLeads.md` ou um
+   `- [ ]` **@user** no `toDoList.md`, com a hipótese e o Risk Card), narre ao operador, e **siga** com outras
+   tarefas independentes. Só execute uma destrutiva sob o **Approval Gate**, com **aprovação por ação** válida e
+   específica. **Não-destrutiva**
+   em escopo (Class R + ativo não-destrutivo: leitura, enumeração, probes/reads, exfiltração por leitura, SSRF/IDOR
+   de leitura, teste de auth **sem** lockout) → **execute e encadeie**, narrando e registrando cada op. Fora de
+   escopo → recusa, sempre.
 5. **Executar** — rode a atividade permitida pelo mecanismo normal (dispatcher + flows + `securityauditor_invoke`).
 6. **Analisar** — interprete o resultado real.
 7. **Persistir** — atualize os documentos pertinentes (ver §3) e as evidências realmente produzidas.

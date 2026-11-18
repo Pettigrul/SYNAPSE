@@ -82,6 +82,11 @@ o operador, informado, escolheu a versão **literal**. Implementado assim, prese
   enumeração, probes/reads, exfil por leitura, SSRF/IDOR de leitura, auth sem lockout) é **encadeada** — narrada
   e registrada. O **Approval Gate por ação** fica só para **DoS, RCE e escrita** (auth em volume com risco de
   lockout = DoS). Copilot **inalterado** (toda ativa ainda pelo gate).
+- **Auth em volume / credential-stuffing (decisão do operador).** Confirmada a **Opção A**: auth de baixo volume
+  encadeia; stuffing/brute em **volume** com risco de lockout/degradação é **DoS** (gated). Nesse caso — e em
+  qualquer destrutiva — o Autopilot **não** para em silêncio nem executa: **registra como lead/tarefa `@user`
+  para teste mediante autorização** (`ccLeads.md`/`toDoList.md`, com hipótese + Risk Card), narra e **segue** com
+  o trabalho não-destrutivo independente; o operador autoriza por ação depois.
 - **Pisos mantidos (não é "gates off").** Scope Guard absoluto (fora de escopo recusado em qualquer modo); o
   **Capability Bridge + Execution Context** seguem o enforcement real (não toquei em `bridge.mjs`); Rule 6
   (segredos); narração (Rule 4) e trilha de auditoria (Rule 5) de **toda** op ativa; Rule 0 ainda recusa bypass
